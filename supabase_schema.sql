@@ -723,8 +723,8 @@ INSERT INTO players (
     1.75, true, '2003-07-15', 'Dumaguete City, PH', 'Director Dave Cruz',
     6, 4, 29, 14,
     '[14, 18, 22, 21, 28, 35, 42]'::jsonb,
-    '[{"season": "2025-2026", "team": "Padula Eagles", "matches": 14, "goals": 21}, {"season": "2024-2025", "team": "Dumaguete Heat", "matches": 18, "goals": 19}]'::jsonb,
-    '[{"matchId": "m1", "matchday": "MD 1", "opponent": "Red Lions", "venue": "H", "result": "W 45-38", "minutes": 36, "points": 24, "assists": 7, "rebounds": 5, "fouls": 2, "rating": 9.2}]'::jsonb,
+    '[{"season": "2025-2026", "team": "BAA", "matches": 14, "goals": 21}, {"season": "2024-2025", "team": "Dumaguete Heat", "matches": 18, "goals": 19}]'::jsonb,
+    '[{"matchId": "m1", "matchday": "MD 1", "opponent": "HTM", "venue": "H", "result": "W 45-38", "minutes": 36, "points": 24, "assists": 7, "rebounds": 5, "fouls": 2, "rating": 9.2}]'::jsonb,
     true
   ),
   (
@@ -732,8 +732,8 @@ INSERT INTO players (
     1.50, true, '2004-02-18', 'Bacolod City, PH', 'Coach Rivera',
     5, 3, 24, 8,
     '[12, 16, 20, 24, 26, 30]'::jsonb,
-    '[{"season": "2025-2026", "team": "Padula Eagles", "matches": 12, "goals": 18}]'::jsonb,
-    '[{"matchId": "m1", "matchday": "MD 1", "opponent": "Red Lions", "venue": "H", "result": "W 45-38", "minutes": 32, "points": 18, "assists": 4, "rebounds": 6, "fouls": 1, "rating": 8.9}]'::jsonb,
+    '[{"season": "2025-2026", "team": "BAA", "matches": 12, "goals": 18}]'::jsonb,
+    '[{"matchId": "m1", "matchday": "MD 1", "opponent": "HTM", "venue": "H", "result": "W 45-38", "minutes": 32, "points": 18, "assists": 4, "rebounds": 6, "fouls": 1, "rating": 8.9}]'::jsonb,
     true
   ),
   (
@@ -741,8 +741,8 @@ INSERT INTO players (
     1.85, true, '2003-11-04', 'Dumaguete City, PH', 'Coach Henderson',
     4, 2, 21, 10,
     '[10, 15, 18, 21, 23, 27]'::jsonb,
-    '[{"season": "2025-2026", "team": "Red Lions", "matches": 10, "goals": 15}]'::jsonb,
-    '[{"matchId": "m1", "matchday": "MD 1", "opponent": "Padula Eagles", "venue": "A", "result": "L 38-45", "minutes": 34, "points": 20, "assists": 5, "rebounds": 3, "fouls": 2, "rating": 8.6}]'::jsonb,
+    '[{"season": "2025-2026", "team": "HTM", "matches": 10, "goals": 15}]'::jsonb,
+    '[{"matchId": "m1", "matchday": "MD 1", "opponent": "BAA", "venue": "A", "result": "L 38-45", "minutes": 34, "points": 20, "assists": 5, "rebounds": 3, "fouls": 2, "rating": 8.6}]'::jsonb,
     true
   ),
   (
@@ -750,8 +750,8 @@ INSERT INTO players (
     2.10, true, '2002-09-22', 'Cebu City, PH', 'Coach Alvarez',
     6, 1, 17, 4,
     '[8, 12, 14, 16, 18, 22]'::jsonb,
-    '[{"season": "2025-2026", "team": "Blue Sharks", "matches": 11, "goals": 12}]'::jsonb,
-    '[{"matchId": "m2", "matchday": "MD 1", "opponent": "Padula Tigers", "venue": "H", "result": "W 2-1", "minutes": 28, "points": 14, "assists": 2, "rebounds": 11, "fouls": 3, "rating": 8.5}]'::jsonb,
+    '[{"season": "2025-2026", "team": "CSE", "matches": 11, "goals": 12}]'::jsonb,
+    '[{"matchId": "m2", "matchday": "MD 1", "opponent": "DPD", "venue": "H", "result": "W 2-1", "minutes": 28, "points": 14, "assists": 2, "rebounds": 11, "fouls": 3, "rating": 8.5}]'::jsonb,
     true
   ),
   (
@@ -759,8 +759,8 @@ INSERT INTO players (
     1.60, true, '2004-05-12', 'Dumaguete City, PH', 'Coach Morales',
     7, 5, 15, 22,
     '[15, 17, 21, 25, 28, 32]'::jsonb,
-    '[{"season": "2025-2026", "team": "Padula Tigers", "matches": 13, "goals": 11}]'::jsonb,
-    '[{"matchId": "m2", "matchday": "MD 1", "opponent": "Blue Sharks", "venue": "A", "result": "L 1-2", "minutes": 30, "points": 12, "assists": 18, "rebounds": 4, "fouls": 1, "rating": 8.7}]'::jsonb,
+    '[{"season": "2025-2026", "team": "DPD", "matches": 13, "goals": 11}]'::jsonb,
+    '[{"matchId": "m2", "matchday": "MD 1", "opponent": "CSE", "venue": "A", "result": "L 1-2", "minutes": 30, "points": 12, "assists": 18, "rebounds": 4, "fouls": 1, "rating": 8.7}]'::jsonb,
     true
   ),
   (
@@ -768,7 +768,7 @@ INSERT INTO players (
     2.25, false, '2003-01-30', 'Dumaguete City, PH', 'Coach Henderson',
     2, 0, 8, 3,
     '[6, 8, 9, 11]'::jsonb,
-    '[{"season": "2025-2026", "team": "Panthers", "matches": 6, "goals": 8}]'::jsonb,
+    '[{"season": "2025-2026", "team": "SHS", "matches": 6, "goals": 8}]'::jsonb,
     '[]'::jsonb,
     true
   ),
@@ -777,8 +777,8 @@ INSERT INTO players (
     1.45, true, '2004-03-14', 'Dumaguete City, PH', 'Coach Alvarez',
     4, 2, 19, 6,
     '[11, 14, 17, 19]'::jsonb,
-    '[{"season": "2025-2026", "team": "CSE CyberHawks", "matches": 8, "goals": 19}]'::jsonb,
-    '[{"matchId": "m2", "matchday": "MD 1", "opponent": "Padula Tigers", "venue": "H", "result": "W 2-1", "minutes": 40, "points": 16, "assists": 3, "rating": 9.0}]'::jsonb,
+    '[{"season": "2025-2026", "team": "CSE", "matches": 8, "goals": 19}]'::jsonb,
+    '[{"matchId": "m2", "matchday": "MD 1", "opponent": "DPD", "venue": "H", "result": "W 2-1", "minutes": 40, "points": 16, "assists": 3, "rating": 9.0}]'::jsonb,
     true
   ),
   (
@@ -786,7 +786,7 @@ INSERT INTO players (
     1.65, true, '2003-08-09', 'Cebu City, PH', 'Coach Alvarez',
     4, 1, 14, 5,
     '[9, 12, 13, 14]'::jsonb,
-    '[{"season": "2025-2026", "team": "CSE CyberHawks", "matches": 8, "goals": 14}]'::jsonb,
+    '[{"season": "2025-2026", "team": "CSE", "matches": 8, "goals": 14}]'::jsonb,
     '[]'::jsonb,
     true
   ),
@@ -795,7 +795,7 @@ INSERT INTO players (
     1.55, true, '2004-06-21', 'Bacolod City, PH', 'Coach Morales',
     5, 0, 9, 11,
     '[7, 8, 9, 11]'::jsonb,
-    '[{"season": "2025-2026", "team": "HTM Spikers", "matches": 7, "goals": 9}]'::jsonb,
+    '[{"season": "2025-2026", "team": "HTM", "matches": 7, "goals": 9}]'::jsonb,
     '[]'::jsonb,
     true
   ),
@@ -804,8 +804,8 @@ INSERT INTO players (
     1.70, true, '2003-12-03', 'Dumaguete City, PH', 'Coach Rivera',
     3, 5, 7, 4,
     '[2, 4, 5, 7]'::jsonb,
-    '[{"season": "2025-2026", "team": "BAA Golden Eagles", "matches": 5, "goals": 7}]'::jsonb,
-    '[{"matchId": "m7", "matchday": "MD 1", "opponent": "SHS Royals", "venue": "H", "result": "W 4-2", "minutes": 38, "points": 3, "assists": 1, "rating": 9.1}]'::jsonb,
+    '[{"season": "2025-2026", "team": "BAA", "matches": 5, "goals": 7}]'::jsonb,
+    '[{"matchId": "m7", "matchday": "MD 1", "opponent": "SHS", "venue": "H", "result": "W 4-2", "minutes": 38, "points": 3, "assists": 1, "rating": 9.1}]'::jsonb,
     true
   ),
   (
@@ -813,7 +813,7 @@ INSERT INTO players (
     1.40, true, '2004-10-11', 'Dumaguete City, PH', 'Coach Henderson',
     6, 0, 12, 18,
     '[8, 10, 11, 12]'::jsonb,
-    '[{"season": "2025-2026", "team": "CSE Phoenix", "matches": 6, "goals": 12}]'::jsonb,
+    '[{"season": "2025-2026", "team": "CSE", "matches": 6, "goals": 12}]'::jsonb,
     '[]'::jsonb,
     true
   ),
@@ -822,7 +822,7 @@ INSERT INTO players (
     1.80, true, '2005-04-27', 'Dumaguete City, PH', 'Coach Morales',
     3, 3, 5, 3,
     '[1, 3, 4, 5]'::jsonb,
-    '[{"season": "2025-2026", "team": "SHS Royals", "matches": 5, "goals": 5}]'::jsonb,
+    '[{"season": "2025-2026", "team": "SHS", "matches": 5, "goals": 5}]'::jsonb,
     '[]'::jsonb,
     true
   ),
@@ -882,12 +882,12 @@ INSERT INTO matches (
   winner, referee, scorekeeper, coach_a, coach_b, manager, conflict_warning
 ) VALUES
   (
-    'm1', 'ev-1', 's1', 'div1', 'Padula Eagles', 'Red Lions', 45, 38,
+    'm1', 'ev-1', 's1', 'div1', 'BAA', 'HTM', 45, 38,
     'live', 'Main Arena Court 1', 'Semi-Final', 2, 1, '2026-11-10T09:00:00Z',
     NULL, 'Prof. Marcus Aurelio', 'Sam Chen', 'Coach Rivera', 'Coach Henderson', 'Director Dave Cruz', NULL
   ),
   (
-    'm2', 'ev-2', 's2', 'div3', 'Blue Sharks', 'Padula Tigers', 2, 1,
+    'm2', 'ev-2', 's2', 'div3', 'CSE', 'DPD', 2, 1,
     'live', 'Pavilion Court', 'Quarter-Final', 1, 2, '2026-11-10T10:00:00Z',
     NULL, 'Elena Rostova', 'Maria Santos', 'Coach Alvarez', 'Coach Morales', 'Dean Gloria Ramos', NULL
   ),
@@ -897,7 +897,7 @@ INSERT INTO matches (
     'Chris Kim', 'Carlos Mendez', 'Lee Park', 'Coach Rivera', 'Coach Alvarez', 'Director Dave Cruz', NULL
   ),
   (
-    'm4', 'ev-1', 's1', 'div1', 'Panthers', 'Silver Wolves', 0, 0,
+    'm4', 'ev-1', 's1', 'div1', 'SHS', 'BAA', 0, 0,
     'scheduled', 'Main Arena Court 2', 'Quarter-Final', 1, 4, '2026-11-11T09:00:00Z',
     NULL, 'Dante Silva', 'Sam Chen', 'Coach Henderson', 'Coach Morales', 'Engr. Victor Tan',
     'Scorer Sam Chen has multiple concurrent matches scheduled'
@@ -908,22 +908,22 @@ INSERT INTO matches (
     NULL, 'Prof. Marcus Aurelio', 'Lee Park', 'Coach Rivera', 'Coach Morales', 'Director Dave Cruz', NULL
   ),
   (
-    'm6', 'ev-1', 's1', 'div1', 'Blue Sharks', 'Padula Eagles', 58, 62,
+    'm6', 'ev-1', 's1', 'div1', 'CSE', 'BAA', 58, 62,
     'finished', 'Main Arena Court 1', 'Quarter-Final', 1, 1, '2026-11-08T15:30:00Z',
-    'Padula Eagles', 'Prof. Marcus Aurelio', 'Sam Chen', 'Coach Alvarez', 'Coach Rivera', 'Director Dave Cruz', NULL
+    'BAA', 'Prof. Marcus Aurelio', 'Sam Chen', 'Coach Alvarez', 'Coach Rivera', 'Director Dave Cruz', NULL
   ),
   (
-    'm7', 'ev-3', 's_futsal', 'div7', 'BAA Golden Eagles', 'SHS Royals', 4, 2,
+    'm7', 'ev-3', 's_futsal', 'div7', 'BAA', 'SHS', 4, 2,
     'live', 'Main Arena Court 1', 'Semi-Final', 2, 1, '2026-11-12T14:00:00Z',
     NULL, 'Prof. Marcus Aurelio', 'Sam Chen', 'Coach Rivera', 'Coach Morales', 'Director Dave Cruz', NULL
   ),
   (
-    'm8', 'ev-5', 's5', 'div8', 'CSE Phoenix', 'BAA Falcons', 2, 1,
+    'm8', 'ev-5', 's5', 'div8', 'CSE', 'BAA', 2, 1,
     'finished', 'Esports Arena', 'Semi-Final', 2, 1, '2026-11-11T16:00:00Z',
-    'CSE Phoenix', 'Carlos Mendez', 'Lee Park', 'Coach Henderson', 'Coach Rivera', 'Dean Gloria Ramos', NULL
+    'CSE', 'Carlos Mendez', 'Lee Park', 'Coach Henderson', 'Coach Rivera', 'Dean Gloria Ramos', NULL
   ),
   (
-    'm9', 'ev-2', 's2', 'div3', 'CSE CyberHawks', 'HTM Spikers', 0, 0,
+    'm9', 'ev-2', 's2', 'div3', 'CSE', 'HTM', 0, 0,
     'scheduled', 'Pavilion Court', 'Semi-Final', 2, 2, '2026-11-13T10:00:00Z',
     NULL, 'Elena Rostova', 'Maria Santos', 'Coach Alvarez', 'Coach Morales', 'Engr. Victor Tan', NULL
   ),
@@ -1032,11 +1032,11 @@ ON CONFLICT (id) DO UPDATE SET
 INSERT INTO match_score_audits (
   id, match_id, caller_name, caller_role, action, old_score_a, old_score_b, new_score_a, new_score_b, winner, reason
 ) VALUES
-  ('msa-1', 'm6', 'Sam Chen', 'scorer', 'score_finalize', 58, 60, 58, 62, 'Padula Eagles', 'Final buzzer verified by court referee'),
+  ('msa-1', 'm6', 'Sam Chen', 'scorer', 'score_finalize', 58, 60, 58, 62, 'BAA', 'Final buzzer verified by court referee'),
   ('msa-2', 'm1', 'Sam Chen', 'scorer', 'score_update', 42, 38, 45, 38, NULL, '3-pointer by #10 Juan dela Cruz'),
   ('msa-3', 'm3', 'Lee Park', 'scorer', 'score_finalize', 19, 18, 21, 18, 'Chris Kim', 'Gold medal match finalized'),
   ('msa-4', 'm7', 'Sam Chen', 'scorer', 'score_update', 3, 2, 4, 2, NULL, 'Goal by #09 Gabriel Villanueva'),
-  ('msa-5', 'm8', 'Lee Park', 'scorer', 'score_finalize', 1, 1, 2, 1, 'CSE Phoenix', 'Game 3 nexus push completed'),
+  ('msa-5', 'm8', 'Lee Park', 'scorer', 'score_finalize', 1, 1, 2, 1, 'CSE', 'Game 3 nexus push completed'),
   ('msa-6', 'm10', 'Lee Park', 'scorer', 'score_finalize', 0, 0, 1, 0, 'Samantha Reyes', 'Checkmate on move 42')
 ON CONFLICT (id) DO UPDATE SET
   new_score_a = EXCLUDED.new_score_a, new_score_b = EXCLUDED.new_score_b, winner = EXCLUDED.winner;
@@ -1044,11 +1044,11 @@ ON CONFLICT (id) DO UPDATE SET
 -- 10. AUDIT LOGS
 INSERT INTO audit_logs (id, action, user_id, user_name, user_role, details, entity_id, entity_type, created_at) VALUES
   ('al-1', 'login', 'u1', 'Alex Rivera', 'director', 'Sports Director authorized master session.', 'u1', 'User', NOW() - INTERVAL '30 minutes'),
-  ('al-2', 'match_start', 'u3', 'Sam Chen', 'scorer', 'Official match clock started: Padula Eagles vs Red Lions', 'm1', 'Match', NOW() - INTERVAL '25 minutes'),
-  ('al-3', 'score_update', 'u3', 'Sam Chen', 'scorer', 'Score update verified: Padula Eagles 45 – Red Lions 38', 'm1', 'Match', NOW() - INTERVAL '15 minutes'),
-  ('al-4', 'score_finalize', 'u3', 'Sam Chen', 'scorer', 'Finalized Basketball Quarter-Final: Padula Eagles 62 – Blue Sharks 58', 'm6', 'Match', NOW() - INTERVAL '12 minutes'),
+  ('al-2', 'match_start', 'u3', 'Sam Chen', 'scorer', 'Official match clock started: BAA vs HTM', 'm1', 'Match', NOW() - INTERVAL '25 minutes'),
+  ('al-3', 'score_update', 'u3', 'Sam Chen', 'scorer', 'Score update verified: BAA 45 – HTM 38', 'm1', 'Match', NOW() - INTERVAL '15 minutes'),
+  ('al-4', 'score_finalize', 'u3', 'Sam Chen', 'scorer', 'Finalized Basketball Quarter-Final: BAA 62 – CSE 58', 'm6', 'Match', NOW() - INTERVAL '12 minutes'),
   ('al-5', 'event_create', 'u1', 'Mr. John Eric Samane', 'director', 'Published Padula 2026 Futsal Cup schedule', 'ev-3', 'TournamentEvent', NOW() - INTERVAL '8 minutes'),
-  ('al-6', 'score_finalize', 'u4', 'Maria Santos', 'scorer', 'Finalized Esports Semi-Final: CSE Phoenix 2 – BAA Falcons 1', 'm8', 'Match', NOW() - INTERVAL '5 minutes')
+  ('al-6', 'score_finalize', 'u4', 'Maria Santos', 'scorer', 'Finalized Esports Semi-Final: CSE 2 – BAA 1', 'm8', 'Match', NOW() - INTERVAL '5 minutes')
 ON CONFLICT (id) DO UPDATE SET
   details = EXCLUDED.details, created_at = EXCLUDED.created_at;
 

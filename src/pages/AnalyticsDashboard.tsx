@@ -1048,7 +1048,7 @@ export default function AnalyticsDashboard({ initialTab }: { initialTab?: Analyt
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginTop: 16 }}>
               <div style={{ padding: 14, background: 'var(--bg-elevated)', borderRadius: 8 }}>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Championship Winner</div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: 'var(--text-primary)', marginTop: 4 }}>BAA Falcons</div>
+                <div style={{ fontSize: 16, fontWeight: 900, color: 'var(--text-primary)', marginTop: 4 }}>BAA</div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>College of Business &amp; Accountancy</div>
               </div>
               <div style={{ padding: 14, background: 'var(--bg-elevated)', borderRadius: 8 }}>

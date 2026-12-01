@@ -2590,7 +2590,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     } catch { }
     addAuditLog(
       'event_create',
-      'Loaded realistic Padula 2026 tournament demo dataset (BAA Falcons, CSE Titans, HTM Chefs, DPD Vanguards, SHS Royals across 6 competitions).',
+      'Loaded realistic Padula 2026 tournament demo dataset (BAA, CSE, HTM, DPD, SHS across 6 competitions).',
       'pad-ev-1',
       'TournamentEvent'
     );

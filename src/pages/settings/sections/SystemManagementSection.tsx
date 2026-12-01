@@ -70,10 +70,10 @@ export default function SystemManagementSection({
   };
 
   const SAMPLE_DEMO_CSV_ROWS: string[][] = [
-    ['John Dela Cruz', 'Basketball', 'CSE Titans', '#23', 'Guard', 'Enrolled & Verified'],
-    ['Maria Santos', 'Volleyball', 'HTM Chefs', '#10', 'Setter', 'Enrolled & Verified'],
-    ['Carlos Reyes', 'Football', 'BAA Falcons', '#7', 'Forward', 'Enrolled & Verified'],
-    ['Alyssa Mendoza', 'Badminton', 'SHS Phoenix', '#14', 'Singles', 'Enrolled & Verified'],
+    ['John Dela Cruz', 'Basketball', 'CSE', '#23', 'Guard', 'Enrolled & Verified'],
+    ['Maria Santos', 'Volleyball', 'HTM', '#10', 'Setter', 'Enrolled & Verified'],
+    ['Carlos Reyes', 'Football', 'BAA', '#7', 'Forward', 'Enrolled & Verified'],
+    ['Alyssa Mendoza', 'Badminton', 'SHS', '#14', 'Singles', 'Enrolled & Verified'],
   ];
 
   const handleLoadSampleDemoCsv = () => {
@@ -104,7 +104,7 @@ export default function SystemManagementSection({
         const rows = parsed.slice(startIdx).map(r => [
           r[0] || 'Student Athlete',
           r[1] || 'Basketball',
-          r[2] || 'CSE Titans',
+          r[2] || 'CSE',
           r[3] || '#1',
           r[4] || 'Player',
           r[5] || 'Enrolled & Verified',
@@ -123,7 +123,7 @@ export default function SystemManagementSection({
       const [name, sport, deptOrTeam, jerseyStr, position] = row;
       if (!name) return;
       const cleanSport = sport || 'Basketball';
-      const cleanTeamName = deptOrTeam || 'CSE Titans';
+      const cleanTeamName = deptOrTeam || 'CSE';
       const existingTeam = teams.find(
         t => t.name.toLowerCase() === cleanTeamName.toLowerCase() && t.sport.toLowerCase() === cleanSport.toLowerCase()
       );
