@@ -1,35 +1,54 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { useApp } from './context/AppContext';
-import LoginPage from './pages/LoginPage';
-import DirectorTempLoginPage from './pages/DirectorTempLoginPage';
-import MockLoginPage from './pages/MockLoginPage';
-import AdminDashboard from './pages/AdminDashboard';
-import ScorekeeperDashboard from './pages/ScorekeeperDashboard';
-import ScorerDashboard from './pages/ScorerDashboard';
-import GuestPublicPage from './pages/GuestPublicPage';
-import LiveScoreboard from './pages/LiveScoreboard';
-import EventSetupPage from './pages/EventSetupPage';
-import SetupWizardPage from './pages/SetupWizardPage';
-import OfficialsHubPage from './pages/OfficialsHubPage';
-import ScorekeeperAssignmentsPage from './pages/ScorekeeperAssignmentsPage';
-import RegistrationPage from './pages/RegistrationPage';
-import BracketPage from './pages/BracketPage';
-import EliminationRoundPage from './pages/EliminationRoundPage';
-import AnalyticsDashboard from './pages/AnalyticsDashboard';
-import AuditLogPage from './pages/AuditLogPage';
-import TopScorersPage from './pages/TopScorersPage';
-import AIPredictionsPage from './pages/AIPredictionsPage';
-import PlayerDashboard from './pages/PlayerDashboard';
-import PlayerStatsDashboard from './pages/PlayerStatsDashboard';
-import AccessRequestsPage from './pages/AccessRequestsPage';
-import SettingsPage from './pages/settings/SettingsPage';
-import AnnouncementsPage from './pages/AnnouncementsPage';
-import SchedulePage from './pages/SchedulePage';
-import SetPasswordPage from './pages/SetPasswordPage';
 import Sidebar from './components/Sidebar';
 import MockModeBanner from './components/MockModeBanner';
-import MiniGuideAvatar from './components/MiniGuideAvatar';
 import { isMockModeActive } from './lib/config';
+
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DirectorTempLoginPage = lazy(() => import('./pages/DirectorTempLoginPage'));
+const MockLoginPage = lazy(() => import('./pages/MockLoginPage'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const ScorekeeperDashboard = lazy(() => import('./pages/ScorekeeperDashboard'));
+const ScorerDashboard = lazy(() => import('./pages/ScorerDashboard'));
+const GuestPublicPage = lazy(() => import('./pages/GuestPublicPage'));
+const LiveScoreboard = lazy(() => import('./pages/LiveScoreboard'));
+const EventSetupPage = lazy(() => import('./pages/EventSetupPage'));
+const SetupWizardPage = lazy(() => import('./pages/SetupWizardPage'));
+const OfficialsHubPage = lazy(() => import('./pages/OfficialsHubPage'));
+const ScorekeeperAssignmentsPage = lazy(() => import('./pages/ScorekeeperAssignmentsPage'));
+const RegistrationPage = lazy(() => import('./pages/RegistrationPage'));
+const BracketPage = lazy(() => import('./pages/BracketPage'));
+const EliminationRoundPage = lazy(() => import('./pages/EliminationRoundPage'));
+const AnalyticsDashboard = lazy(() => import('./pages/AnalyticsDashboard'));
+const AuditLogPage = lazy(() => import('./pages/AuditLogPage'));
+const TopScorersPage = lazy(() => import('./pages/TopScorersPage'));
+const AIPredictionsPage = lazy(() => import('./pages/AIPredictionsPage'));
+const PlayerDashboard = lazy(() => import('./pages/PlayerDashboard'));
+const PlayerStatsDashboard = lazy(() => import('./pages/PlayerStatsDashboard'));
+const AccessRequestsPage = lazy(() => import('./pages/AccessRequestsPage'));
+const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'));
+const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage'));
+const SchedulePage = lazy(() => import('./pages/SchedulePage'));
+const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'));
+const MiniGuideAvatar = lazy(() => import('./components/MiniGuideAvatar'));
+
+const PageLoader = () => (
+  <div
+    style={{
+      minHeight: '50vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      color: 'var(--text-muted)',
+      fontSize: 13.5,
+      fontWeight: 600,
+    }}
+  >
+    <span className="spinner-border" style={{ width: 18, height: 18 }} />
+    <span>Loading...</span>
+  </div>
+);
 
 function AppContent() {
   const { currentUser, setCurrentUser, activeView, setActiveView, addAuditLog, settings } = useApp();
@@ -223,7 +242,9 @@ function AppContent() {
         <Sidebar />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
           <main className="main-content" style={{ paddingBottom: currentUser.role === 'scorer' ? 88 : undefined }}>
-            {renderPage()}
+            <Suspense fallback={<PageLoader />}>
+              {renderPage()}
+            </Suspense>
           </main>
         </div>
       </div>
@@ -233,10 +254,10 @@ function AppContent() {
 
 function App() {
   return (
-    <>
+    <Suspense fallback={<PageLoader />}>
       <AppContent />
       <MiniGuideAvatar />
-    </>
+    </Suspense>
   );
 }
 

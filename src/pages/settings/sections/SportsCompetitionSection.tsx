@@ -649,19 +649,115 @@ export default function SportsCompetitionSection({
               </div>
             )}
 
-            {/* Progressive Disclosure: Double-Elimination Bracket Reset */}
-            {effectiveFormat === 'double_elimination' && (
-              <label style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
-                <input
-                  type="checkbox"
-                  checked={((isCoordinator ? activeOverride.doubleElimBracketReset : undefined) ?? currentSportRule.doubleElimBracketReset ?? true)}
-                  onChange={e => {
-                    if (isCoordinator) updateCoordinatorOverride({ doubleElimBracketReset: e.target.checked });
-                    else handleUpdateSport('doubleElimBracketReset', e.target.checked);
-                  }}
-                />
-                <span>Enable Grand Final Bracket Reset (Losers Winner must win twice)</span>
-              </label>
+            {/* Lower Bracket Options (Director & Coordinator) */}
+            {(effectiveFormat === 'double_elimination' || effectiveFormat === 'single_elimination') && (
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 10.5, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    Lower Bracket Options
+                  </span>
+                  <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--accent)' }}>
+                    {effectiveFormat === 'double_elimination' ? 'Active (Double Elimination)' : 'Optional Consolation / Drop-Down'}
+                  </span>
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={
+                      effectiveFormat === 'double_elimination'
+                        ? ((isCoordinator ? activeOverride.lowerBracketEnabled : undefined) ?? currentSportRule.lowerBracketEnabled ?? true)
+                        : Boolean((isCoordinator ? activeOverride.lowerBracketEnabled : undefined) ?? currentSportRule.lowerBracketEnabled)
+                    }
+                    onChange={e => {
+                      const enabled = e.target.checked;
+                      if (isCoordinator) {
+                        updateCoordinatorOverride({
+                          lowerBracketEnabled: enabled,
+                          ...(enabled && effectiveFormat === 'single_elimination' ? { format: 'double_elimination' } : {}),
+                        });
+                      } else {
+                        handleUpdateSport('lowerBracketEnabled', enabled);
+                        if (enabled && effectiveFormat === 'single_elimination') {
+                          handleUpdateFormat('double_elimination');
+                        }
+                      }
+                    }}
+                  />
+                  <span>Enable Lower Bracket (losers drop down for second chance)</span>
+                </label>
+
+                {((effectiveFormat === 'double_elimination' && ((isCoordinator ? activeOverride.lowerBracketEnabled : undefined) ?? currentSportRule.lowerBracketEnabled ?? true)) ||
+                  Boolean((isCoordinator ? activeOverride.lowerBracketEnabled : undefined) ?? currentSportRule.lowerBracketEnabled)) && (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 3 }}>
+                          DROP-IN PAIRING RULE
+                        </label>
+                        <select
+                          value={(isCoordinator ? activeOverride.lowerBracketSeeding : undefined) ?? currentSportRule.lowerBracketSeeding ?? 'cross_bracket'}
+                          onChange={e => {
+                            const val = e.target.value as 'cross_bracket' | 'standard' | 'reverse';
+                            if (isCoordinator) updateCoordinatorOverride({ lowerBracketSeeding: val });
+                            else handleUpdateSport('lowerBracketSeeding', val);
+                          }}
+                          className="form-input"
+                          style={{ width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12 }}
+                        >
+                          <option value="cross_bracket">Cross-Bracket (Avoid Rematches)</option>
+                          <option value="standard">Standard Sequential (1v2, 3v4)</option>
+                          <option value="reverse">Reverse Order (Flip Drop-Ins)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 3 }}>
+                          LOWER BRACKET SERIES LENGTH
+                        </label>
+                        <select
+                          value={(isCoordinator ? activeOverride.lowerBracketBestOf : undefined) ?? currentSportRule.lowerBracketBestOf ?? 'single_game'}
+                          onChange={e => {
+                            const val = e.target.value as MatchSeriesOption;
+                            if (isCoordinator) updateCoordinatorOverride({ lowerBracketBestOf: val });
+                            else handleUpdateSport('lowerBracketBestOf', val);
+                          }}
+                          className="form-input"
+                          style={{ width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12 }}
+                        >
+                          <option value="single_game">Best of 1 (Single Game)</option>
+                          <option value="best_of_3">Best of 3</option>
+                          <option value="best_of_5">Best of 5</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                      <input
+                        type="checkbox"
+                        checked={((isCoordinator ? activeOverride.doubleElimBracketReset : undefined) ?? currentSportRule.doubleElimBracketReset ?? true)}
+                        onChange={e => {
+                          if (isCoordinator) updateCoordinatorOverride({ doubleElimBracketReset: e.target.checked });
+                          else handleUpdateSport('doubleElimBracketReset', e.target.checked);
+                        }}
+                      />
+                      <span>Enable Grand Final Bracket Reset (Lower Bracket Winner must win twice)</span>
+                    </label>
+
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12 }}>
+                      <input
+                        type="checkbox"
+                        checked={((isCoordinator ? activeOverride.showLowerBracketInPublic : undefined) ?? currentSportRule.showLowerBracketInPublic ?? true)}
+                        onChange={e => {
+                          if (isCoordinator) updateCoordinatorOverride({ showLowerBracketInPublic: e.target.checked });
+                          else handleUpdateSport('showLowerBracketInPublic', e.target.checked);
+                        }}
+                      />
+                      <span>Show Lower Bracket matchups on Public Spectator View</span>
+                    </label>
+                  </>
+                )}
+              </div>
             )}
 
             {/* Optional Bracket Modes & Post-Start Lock */}

@@ -3668,46 +3668,60 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         }
       }
 
-      // Build Losers Bracket (each WB round feeds into corresponding LB round)
+      // Build Losers Bracket (respecting Director Lower Bracket Options)
       const losersRounds: Match[][] = [];
+      const lowerEnabled = effectiveConfig.lowerBracketEnabled !== false;
+      const lowerSeries = effectiveConfig.lowerBracketBestOf
+        ? seriesOptionToNumber(effectiveConfig.lowerBracketBestOf)
+        : null;
       const lbR1Count = Math.max(1, winnersRounds[0].length / 2);
-      for (let lb = 1; lb <= Math.max(1, totalRounds - 1); lb++) {
-        const count = Math.max(1, lbR1Count / Math.pow(2, lb - 1));
-        const lbMatches: Match[] = [];
-        for (let slot = 1; slot <= count; slot++) {
-          lbMatches.push({
-            id: uid('m'),
-            eventId: event.id,
-            sport: event.sport,
-            division: event.division,
-            format: 'double_elimination',
-            stage: 'elimination',
-            bracketSide: 'losers',
-            bestOf: getSeriesForRound(lb, Math.max(2, totalRounds), 'elimination'),
-            roundNumber: totalRounds + lb,
-            slot,
-            matchNumber: overallMatchNum++,
-            round: `Losers · Round ${lb}`,
-            status: 'scheduled',
-            teamA: 'TBD',
-            teamB: 'TBD',
-            scoreA: 0,
-            scoreB: 0,
-            isBye: false,
-            venue: event.venue || venues[0]?.name || 'Main Arena Court 1',
-            scheduledTime: `${baseDateStr}T14:${baseStartMin}:00`,
-          });
+      if (lowerEnabled) {
+        for (let lb = 1; lb <= Math.max(1, totalRounds - 1); lb++) {
+          const count = Math.max(1, lbR1Count / Math.pow(2, lb - 1));
+          const lbMatches: Match[] = [];
+          for (let slot = 1; slot <= count; slot++) {
+            lbMatches.push({
+              id: uid('m'),
+              eventId: event.id,
+              sport: event.sport,
+              division: event.division,
+              format: 'double_elimination',
+              stage: 'elimination',
+              bracketSide: 'losers',
+              bestOf: lowerSeries ?? getSeriesForRound(lb, Math.max(2, totalRounds), 'elimination'),
+              roundNumber: totalRounds + lb,
+              slot,
+              matchNumber: overallMatchNum++,
+              round: `Losers · Round ${lb}`,
+              status: 'scheduled',
+              teamA: 'TBD',
+              teamB: 'TBD',
+              scoreA: 0,
+              scoreB: 0,
+              isBye: false,
+              venue: event.venue || venues[0]?.name || 'Main Arena Court 1',
+              scheduledTime: `${baseDateStr}T14:${baseStartMin}:00`,
+            });
+          }
+          losersRounds.push(lbMatches);
         }
-        losersRounds.push(lbMatches);
       }
 
-      // Wire WB Round 1 losers into LB Round 1
+      // Wire WB Round 1 losers into LB Round 1 (respecting drop-in pairing rule)
       if (losersRounds.length > 0) {
-        for (let slot = 0; slot < winnersRounds[0].length; slot++) {
-          const lbTarget = losersRounds[0][Math.floor(slot / 2)];
+        const wbCount = winnersRounds[0].length;
+        const lbRule = effectiveConfig.lowerBracketSeeding || 'cross_bracket';
+        for (let slot = 0; slot < wbCount; slot++) {
+          const mappedSlot =
+            lbRule === 'reverse'
+              ? wbCount - 1 - slot
+              : lbRule === 'cross_bracket' && wbCount >= 4
+                ? (slot + Math.floor(wbCount / 2)) % wbCount
+                : slot;
+          const lbTarget = losersRounds[0][Math.floor(mappedSlot / 2)];
           if (lbTarget) {
             winnersRounds[0][slot].loserNextMatchId = lbTarget.id;
-            winnersRounds[0][slot].loserNextSlot = slot % 2 === 0 ? 'A' : 'B';
+            winnersRounds[0][slot].loserNextSlot = mappedSlot % 2 === 0 ? 'A' : 'B';
           }
         }
         for (let lb = 0; lb < losersRounds.length - 1; lb++) {

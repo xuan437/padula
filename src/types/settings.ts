@@ -54,6 +54,8 @@ export interface PointSystemConfig {
 
 export type SeedingMode = 'seeded' | 'random' | 'manual';
 
+export type LowerBracketSeedingMode = 'cross_bracket' | 'standard' | 'reverse';
+
 export type SwissPairingRule = 'slide' | 'adjacent' | 'top_bottom';
 
 export type CoordinatorLockableField =
@@ -78,6 +80,10 @@ export interface CompetitionOverride {
   swissRounds?: number;
   swissPairingRule?: SwissPairingRule;
   doubleElimBracketReset?: boolean;
+  lowerBracketEnabled?: boolean;
+  lowerBracketSeeding?: LowerBracketSeedingMode;
+  lowerBracketBestOf?: MatchSeriesOption;
+  showLowerBracketInPublic?: boolean;
   allowBracketChangesAfterStart?: boolean;
   enablePredictionBracket?: boolean;
   enableVotingBracket?: boolean;
@@ -118,6 +124,10 @@ export interface SportScoringRule {
   swissRounds?: number;
   swissPairingRule?: SwissPairingRule;
   doubleElimBracketReset?: boolean;
+  lowerBracketEnabled?: boolean;
+  lowerBracketSeeding?: LowerBracketSeedingMode;
+  lowerBracketBestOf?: MatchSeriesOption;
+  showLowerBracketInPublic?: boolean;
   allowBracketChangesAfterStart?: boolean;
   enablePredictionBracket?: boolean;
   enableVotingBracket?: boolean;
