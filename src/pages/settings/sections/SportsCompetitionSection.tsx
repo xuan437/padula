@@ -689,74 +689,74 @@ export default function SportsCompetitionSection({
 
                 {((effectiveFormat === 'double_elimination' && ((isCoordinator ? activeOverride.lowerBracketEnabled : undefined) ?? currentSportRule.lowerBracketEnabled ?? true)) ||
                   Boolean((isCoordinator ? activeOverride.lowerBracketEnabled : undefined) ?? currentSportRule.lowerBracketEnabled)) && (
-                  <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-                      <div>
-                        <label style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 3 }}>
-                          DROP-IN PAIRING RULE
-                        </label>
-                        <select
-                          value={(isCoordinator ? activeOverride.lowerBracketSeeding : undefined) ?? currentSportRule.lowerBracketSeeding ?? 'cross_bracket'}
-                          onChange={e => {
-                            const val = e.target.value as 'cross_bracket' | 'standard' | 'reverse';
-                            if (isCoordinator) updateCoordinatorOverride({ lowerBracketSeeding: val });
-                            else handleUpdateSport('lowerBracketSeeding', val);
-                          }}
-                          className="form-input"
-                          style={{ width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12 }}
-                        >
-                          <option value="cross_bracket">Cross-Bracket (Avoid Rematches)</option>
-                          <option value="standard">Standard Sequential (1v2, 3v4)</option>
-                          <option value="reverse">Reverse Order (Flip Drop-Ins)</option>
-                        </select>
+                    <>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 3 }}>
+                            DROP-IN PAIRING RULE
+                          </label>
+                          <select
+                            value={(isCoordinator ? activeOverride.lowerBracketSeeding : undefined) ?? currentSportRule.lowerBracketSeeding ?? 'cross_bracket'}
+                            onChange={e => {
+                              const val = e.target.value as 'cross_bracket' | 'standard' | 'reverse';
+                              if (isCoordinator) updateCoordinatorOverride({ lowerBracketSeeding: val });
+                              else handleUpdateSport('lowerBracketSeeding', val);
+                            }}
+                            className="form-input"
+                            style={{ width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12 }}
+                          >
+                            <option value="cross_bracket">Cross-Bracket (Avoid Rematches)</option>
+                            <option value="standard">Standard Sequential (1v2, 3v4)</option>
+                            <option value="reverse">Reverse Order (Flip Drop-Ins)</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 3 }}>
+                            LOWER BRACKET SERIES LENGTH
+                          </label>
+                          <select
+                            value={(isCoordinator ? activeOverride.lowerBracketBestOf : undefined) ?? currentSportRule.lowerBracketBestOf ?? 'single_game'}
+                            onChange={e => {
+                              const val = e.target.value as MatchSeriesOption;
+                              if (isCoordinator) updateCoordinatorOverride({ lowerBracketBestOf: val });
+                              else handleUpdateSport('lowerBracketBestOf', val);
+                            }}
+                            className="form-input"
+                            style={{ width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12 }}
+                          >
+                            <option value="single_game">Best of 1 (Single Game)</option>
+                            <option value="best_of_3">Best of 3</option>
+                            <option value="best_of_5">Best of 5</option>
+                          </select>
+                        </div>
                       </div>
 
-                      <div>
-                        <label style={{ display: 'block', fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 3 }}>
-                          LOWER BRACKET SERIES LENGTH
-                        </label>
-                        <select
-                          value={(isCoordinator ? activeOverride.lowerBracketBestOf : undefined) ?? currentSportRule.lowerBracketBestOf ?? 'single_game'}
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={((isCoordinator ? activeOverride.doubleElimBracketReset : undefined) ?? currentSportRule.doubleElimBracketReset ?? true)}
                           onChange={e => {
-                            const val = e.target.value as MatchSeriesOption;
-                            if (isCoordinator) updateCoordinatorOverride({ lowerBracketBestOf: val });
-                            else handleUpdateSport('lowerBracketBestOf', val);
+                            if (isCoordinator) updateCoordinatorOverride({ doubleElimBracketReset: e.target.checked });
+                            else handleUpdateSport('doubleElimBracketReset', e.target.checked);
                           }}
-                          className="form-input"
-                          style={{ width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12 }}
-                        >
-                          <option value="single_game">Best of 1 (Single Game)</option>
-                          <option value="best_of_3">Best of 3</option>
-                          <option value="best_of_5">Best of 5</option>
-                        </select>
-                      </div>
-                    </div>
+                        />
+                        <span>Enable Grand Final Bracket Reset (Lower Bracket Winner must win twice)</span>
+                      </label>
 
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
-                      <input
-                        type="checkbox"
-                        checked={((isCoordinator ? activeOverride.doubleElimBracketReset : undefined) ?? currentSportRule.doubleElimBracketReset ?? true)}
-                        onChange={e => {
-                          if (isCoordinator) updateCoordinatorOverride({ doubleElimBracketReset: e.target.checked });
-                          else handleUpdateSport('doubleElimBracketReset', e.target.checked);
-                        }}
-                      />
-                      <span>Enable Grand Final Bracket Reset (Lower Bracket Winner must win twice)</span>
-                    </label>
-
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12 }}>
-                      <input
-                        type="checkbox"
-                        checked={((isCoordinator ? activeOverride.showLowerBracketInPublic : undefined) ?? currentSportRule.showLowerBracketInPublic ?? true)}
-                        onChange={e => {
-                          if (isCoordinator) updateCoordinatorOverride({ showLowerBracketInPublic: e.target.checked });
-                          else handleUpdateSport('showLowerBracketInPublic', e.target.checked);
-                        }}
-                      />
-                      <span>Show Lower Bracket matchups on Public Spectator View</span>
-                    </label>
-                  </>
-                )}
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 12 }}>
+                        <input
+                          type="checkbox"
+                          checked={((isCoordinator ? activeOverride.showLowerBracketInPublic : undefined) ?? currentSportRule.showLowerBracketInPublic ?? true)}
+                          onChange={e => {
+                            if (isCoordinator) updateCoordinatorOverride({ showLowerBracketInPublic: e.target.checked });
+                            else handleUpdateSport('showLowerBracketInPublic', e.target.checked);
+                          }}
+                        />
+                        <span>Show Lower Bracket matchups on Public Spectator View</span>
+                      </label>
+                    </>
+                  )}
               </div>
             )}
 
@@ -1005,26 +1005,26 @@ export default function SportsCompetitionSection({
               {TIEBREAKER_OPTIONS.filter(
                 opt => !((isCoordinator && activeOverride.tiebreakerOrder) || currentSportRule.tiebreakerOrder).includes(opt.id)
               ).length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
-                  {TIEBREAKER_OPTIONS.filter(
-                    opt => !((isCoordinator && activeOverride.tiebreakerOrder) || currentSportRule.tiebreakerOrder).includes(opt.id)
-                  ).map(opt => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className="btn btn-xs btn-outline"
-                      onClick={() => {
-                        const currentList = (isCoordinator && activeOverride.tiebreakerOrder) || currentSportRule.tiebreakerOrder;
-                        const next = [...currentList, opt.id];
-                        handleUpdateSport('tiebreakerOrder', next);
-                        if (isCoordinator) updateCoordinatorOverride({ tiebreakerOrder: next });
-                      }}
-                    >
-                      + {opt.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
+                    {TIEBREAKER_OPTIONS.filter(
+                      opt => !((isCoordinator && activeOverride.tiebreakerOrder) || currentSportRule.tiebreakerOrder).includes(opt.id)
+                    ).map(opt => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className="btn btn-xs btn-outline"
+                        onClick={() => {
+                          const currentList = (isCoordinator && activeOverride.tiebreakerOrder) || currentSportRule.tiebreakerOrder;
+                          const next = [...currentList, opt.id];
+                          handleUpdateSport('tiebreakerOrder', next);
+                          if (isCoordinator) updateCoordinatorOverride({ tiebreakerOrder: next });
+                        }}
+                      >
+                        + {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
             </div>
           </div>
         </div>
@@ -1162,219 +1162,219 @@ export default function SportsCompetitionSection({
 
       {/* ── Global Event & Season Setup (Director & Coordinator) ── */}
       <div className="glass-card" style={{ padding: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
-            <CalendarIcon size={18} color="var(--accent)" />
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
-              Event &amp; Season Parameters
-            </h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', borderBottom: '1px solid var(--border)', paddingBottom: '12px' }}>
+          <CalendarIcon size={18} color="var(--accent)" />
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
+            Event &amp; Season Parameters
+          </h3>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
+              EVENT / TOURNAMENT NAME
+            </label>
+            <input
+              type="text"
+              value={settings.eventSetup.eventName}
+              onChange={e => handleUpdateEvent('eventName', e.target.value)}
+              className="form-input"
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
+            />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
-                EVENT / TOURNAMENT NAME
-              </label>
-              <input
-                type="text"
-                value={settings.eventSetup.eventName}
-                onChange={e => handleUpdateEvent('eventName', e.target.value)}
-                className="form-input"
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
-                ACADEMIC YEAR
-              </label>
-              <input
-                type="text"
-                value={settings.eventSetup.academicYear}
-                onChange={e => handleUpdateEvent('academicYear', e.target.value)}
-                className="form-input"
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
-                SEASON TITLE
-              </label>
-              <input
-                type="text"
-                value={settings.eventSetup.seasonName}
-                onChange={e => handleUpdateEvent('seasonName', e.target.value)}
-                className="form-input"
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
-                HOST CAMPUS
-              </label>
-              <input
-                type="text"
-                value={settings.eventSetup.hostCampus}
-                onChange={e => handleUpdateEvent('hostCampus', e.target.value)}
-                className="form-input"
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
-                START DATE
-              </label>
-              <input
-                type="date"
-                value={settings.eventSetup.startDate}
-                onChange={e => handleUpdateEvent('startDate', e.target.value)}
-                className="form-input"
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
-                END DATE
-              </label>
-              <input
-                type="date"
-                value={settings.eventSetup.endDate}
-                onChange={e => handleUpdateEvent('endDate', e.target.value)}
-                className="form-input"
-                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
-              />
-            </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
+              ACADEMIC YEAR
+            </label>
+            <input
+              type="text"
+              value={settings.eventSetup.academicYear}
+              onChange={e => handleUpdateEvent('academicYear', e.target.value)}
+              className="form-input"
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
+            />
           </div>
 
-          {/* Field Lock Controls */}
-          <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                FIELD EDITABILITY &amp; PERMISSION LOCKS
-              </label>
-              {(settings.coordinatorLockedFields || []).length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-xs btn-outline"
-                  onClick={() => onChange({ ...settings, coordinatorLockedFields: [] })}
-                >
-                  Unlock All Fields
-                </button>
-              )}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 8 }}>
-              {(
-                [
-                  { id: 'format', label: 'Tournament Format' },
-                  { id: 'seriesByRound', label: 'Match Series (Single / Best of 3 / Best of 5)' },
-                  { id: 'pointSystem', label: 'Point System (Win / Draw / Loss)' },
-                  { id: 'tiebreakerOrder', label: 'Tiebreakers' },
-                  { id: 'advancingTeamsCount', label: 'Advancing Teams Count' },
-                  { id: 'seedingMode', label: 'Bracket Seeding & Byes' },
-                  { id: 'scheduleRules', label: 'Schedule & Period Rules' },
-                ] as { id: CoordinatorLockableField; label: string }[]
-              ).map(item => {
-                const locked = (settings.coordinatorLockedFields || []).includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleDirectorLock(item.id)}
-                    className={`btn btn-sm ${locked ? 'btn-primary' : 'btn-outline'}`}
-                    style={{
-                      fontSize: 11.5,
-                      width: '100%',
-                      justifyContent: 'flex-start',
-                      textAlign: 'left',
-                      whiteSpace: 'normal',
-                      padding: '8px 12px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', flexShrink: 0 }}>
-                      {locked ? <LockIcon size={13} color="#ffffff" /> : <UnlockIcon size={13} color="var(--accent)" />}
-                    </span>
-                    <span>
-                      <strong>{locked ? 'Locked' : 'Editable'}:</strong> {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
+              SEASON TITLE
+            </label>
+            <input
+              type="text"
+              value={settings.eventSetup.seasonName}
+              onChange={e => handleUpdateEvent('seasonName', e.target.value)}
+              className="form-input"
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
+            />
           </div>
 
-          {/* Progressive Disclosure: Master Dropdown Lists */}
-          <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost"
-              onClick={() => setShowAdvancedLists(p => !p)}
-              style={{
-                fontWeight: 700,
-                padding: '8px 12px',
-                width: '100%',
-                maxWidth: '100%',
-                justifyContent: 'flex-start',
-                textAlign: 'left',
-                whiteSpace: 'normal',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <span style={{
-                display: 'inline-flex',
-                flexShrink: 0,
-                transform: showAdvancedLists ? 'rotate(90deg)' : 'none',
-                transition: 'transform 0.15s ease',
-              }}>
-                <ChevronRightIcon size={14} />
-              </span>
-              <span>
-                {showAdvancedLists
-                  ? 'Hide Master Dropdown Lists (Venues, Departments, Divisions, Categories)'
-                  : 'Show Master Dropdown Lists (Venues, Departments, Divisions, Categories)'}
-              </span>
-            </button>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
+              HOST CAMPUS
+            </label>
+            <input
+              type="text"
+              value={settings.eventSetup.hostCampus}
+              onChange={e => handleUpdateEvent('hostCampus', e.target.value)}
+              className="form-input"
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
+            />
+          </div>
 
-            {showAdvancedLists && (
-              <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
-                {(
-                  [
-                    { key: 'venues', label: 'Venues' },
-                    { key: 'departments', label: 'Departments' },
-                    { key: 'divisions', label: 'Divisions' },
-                    { key: 'categories', label: 'Categories' },
-                  ] as const
-                ).map(listDef => (
-                  <div key={listDef.key} style={{ padding: 12, borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>
-                    <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: 'var(--text-muted)', marginBottom: 6 }}>
-                      {listDef.label.toUpperCase()} ({settings.eventSetup[listDef.key].length})
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={settings.eventSetup[listDef.key].join('\n')}
-                      onChange={e =>
-                        handleUpdateEvent(
-                          listDef.key,
-                          e.target.value.split('\n').map(s => s.trim()).filter(Boolean)
-                        )
-                      }
-                      className="form-input"
-                      placeholder={`One ${listDef.label.toLowerCase().slice(0, -1)} per line`}
-                      style={{ width: '100%', fontSize: 11.5, padding: 8, borderRadius: 6 }}
-                    />
-                    <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>One entry per line (used in registration dropdowns)</span>
-                  </div>
-                ))}
-              </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
+              START DATE
+            </label>
+            <input
+              type="date"
+              value={settings.eventSetup.startDate}
+              onChange={e => handleUpdateEvent('startDate', e.target.value)}
+              className="form-input"
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '5px' }}>
+              END DATE
+            </label>
+            <input
+              type="date"
+              value={settings.eventSetup.endDate}
+              onChange={e => handleUpdateEvent('endDate', e.target.value)}
+              className="form-input"
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', fontSize: '13px' }}
+            />
+          </div>
+        </div>
+
+        {/* Field Lock Controls */}
+        <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+              FIELD EDITABILITY &amp; PERMISSION LOCKS
+            </label>
+            {(settings.coordinatorLockedFields || []).length > 0 && (
+              <button
+                type="button"
+                className="btn btn-xs btn-outline"
+                onClick={() => onChange({ ...settings, coordinatorLockedFields: [] })}
+              >
+                Unlock All Fields
+              </button>
             )}
           </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 8 }}>
+            {(
+              [
+                { id: 'format', label: 'Tournament Format' },
+                { id: 'seriesByRound', label: 'Match Series (Single / Best of 3 / Best of 5)' },
+                { id: 'pointSystem', label: 'Point System (Win / Draw / Loss)' },
+                { id: 'tiebreakerOrder', label: 'Tiebreakers' },
+                { id: 'advancingTeamsCount', label: 'Advancing Teams Count' },
+                { id: 'seedingMode', label: 'Bracket Seeding & Byes' },
+                { id: 'scheduleRules', label: 'Schedule & Period Rules' },
+              ] as { id: CoordinatorLockableField; label: string }[]
+            ).map(item => {
+              const locked = (settings.coordinatorLockedFields || []).includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => toggleDirectorLock(item.id)}
+                  className={`btn btn-sm ${locked ? 'btn-primary' : 'btn-outline'}`}
+                  style={{
+                    fontSize: 11.5,
+                    width: '100%',
+                    justifyContent: 'flex-start',
+                    textAlign: 'left',
+                    whiteSpace: 'normal',
+                    padding: '8px 12px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', flexShrink: 0 }}>
+                    {locked ? <LockIcon size={13} color="#ffffff" /> : <UnlockIcon size={13} color="var(--accent)" />}
+                  </span>
+                  <span>
+                    <strong>{locked ? 'Locked' : 'Editable'}:</strong> {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Progressive Disclosure: Master Dropdown Lists */}
+        <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => setShowAdvancedLists(p => !p)}
+            style={{
+              fontWeight: 700,
+              padding: '8px 12px',
+              width: '100%',
+              maxWidth: '100%',
+              justifyContent: 'flex-start',
+              textAlign: 'left',
+              whiteSpace: 'normal',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <span style={{
+              display: 'inline-flex',
+              flexShrink: 0,
+              transform: showAdvancedLists ? 'rotate(90deg)' : 'none',
+              transition: 'transform 0.15s ease',
+            }}>
+              <ChevronRightIcon size={14} />
+            </span>
+            <span>
+              {showAdvancedLists
+                ? 'Hide Master Dropdown Lists (Venues, Departments, Divisions, Categories)'
+                : 'Show Master Dropdown Lists (Venues, Departments, Divisions, Categories)'}
+            </span>
+          </button>
+
+          {showAdvancedLists && (
+            <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
+              {(
+                [
+                  { key: 'venues', label: 'Venues' },
+                  { key: 'departments', label: 'Departments' },
+                  { key: 'divisions', label: 'Divisions' },
+                  { key: 'categories', label: 'Categories' },
+                ] as const
+              ).map(listDef => (
+                <div key={listDef.key} style={{ padding: 12, borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 800, color: 'var(--text-muted)', marginBottom: 6 }}>
+                    {listDef.label.toUpperCase()} ({settings.eventSetup[listDef.key].length})
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={settings.eventSetup[listDef.key].join('\n')}
+                    onChange={e =>
+                      handleUpdateEvent(
+                        listDef.key,
+                        e.target.value.split('\n').map(s => s.trim()).filter(Boolean)
+                      )
+                    }
+                    className="form-input"
+                    placeholder={`One ${listDef.label.toLowerCase().slice(0, -1)} per line`}
+                    style={{ width: '100%', fontSize: 11.5, padding: 8, borderRadius: 6 }}
+                  />
+                  <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>One entry per line (used in registration dropdowns)</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

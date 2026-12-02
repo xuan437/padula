@@ -245,27 +245,27 @@ export function generateDoubleEliminationMatches(opts: {
   // Optional Bracket Reset Final (triggered if Losers Champion defeats Winners Champion in GF)
   const resetFinal: Match | null = includeBracketReset
     ? {
-        id: makeUid('gfr', matchNum),
-        eventId,
-        sport,
-        division,
-        format: 'double_elimination',
-        stage: 'elimination',
-        bracketSide: 'grand_final',
-        isBracketReset: true,
-        bestOf: 1,
-        roundNumber: totalWbRounds + lbRounds.length + 2,
-        slot: 1,
-        matchNumber: matchNum++,
-        round: 'Grand Final (Bracket Reset)',
-        status: 'scheduled',
-        teamA: 'TBD (If LB Winner Wins GF)',
-        teamB: 'TBD (If LB Winner Wins GF)',
-        scoreA: 0,
-        scoreB: 0,
-        isBye: false,
-        venue,
-      }
+      id: makeUid('gfr', matchNum),
+      eventId,
+      sport,
+      division,
+      format: 'double_elimination',
+      stage: 'elimination',
+      bracketSide: 'grand_final',
+      isBracketReset: true,
+      bestOf: 1,
+      roundNumber: totalWbRounds + lbRounds.length + 2,
+      slot: 1,
+      matchNumber: matchNum++,
+      round: 'Grand Final (Bracket Reset)',
+      status: 'scheduled',
+      teamA: 'TBD (If LB Winner Wins GF)',
+      teamB: 'TBD (If LB Winner Wins GF)',
+      scoreA: 0,
+      scoreB: 0,
+      isBye: false,
+      venue,
+    }
     : null;
 
   if (resetFinal) {

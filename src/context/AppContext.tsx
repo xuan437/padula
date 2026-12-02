@@ -633,7 +633,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     try {
       const rawDel = localStorage.getItem('padula_deleted_invitation_ids');
       if (rawDel) deletedIds = JSON.parse(rawDel);
-    } catch {}
+    } catch { }
     const deletedSet = new Set(Array.isArray(deletedIds) ? deletedIds.map(x => String(x).toLowerCase()) : []);
     const isDeleted = (inv: StaffInvitation) =>
       deletedSet.has(inv.id.toLowerCase()) ||
@@ -976,7 +976,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             if (Array.isArray(parsedDel)) {
               deletedInvSet = new Set(parsedDel.map(x => String(x).toLowerCase()));
             }
-          } catch {}
+          } catch { }
           const visibleFromDb = fromDb.filter(
             d => !deletedInvSet.has(d.id.toLowerCase()) && !deletedInvSet.has((d.recipientEmail || '').toLowerCase())
           );
@@ -1004,7 +1004,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                 deletedLogSet = new Set(parsedDelLogs.map(x => String(x)));
               }
               clearedBeforeTs = Number(localStorage.getItem('padula_cleared_email_logs_at') || '0') || 0;
-            } catch {}
+            } catch { }
             const dbLogs: EmailSendLog[] = logsRes.data
               .filter((r: any) => !deletedLogSet.has(r.id) && new Date(r.timestamp).getTime() > clearedBeforeTs)
               .map((r: any) => ({
@@ -1026,7 +1026,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
               return combined.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
             });
           }
-        } catch {}
+        } catch { }
         if (settingsRes && settingsRes.data && settingsRes.data.data) {
           const syncedSettings = updateStoredSettings(settingsRes.data.data, 'Supabase Sync');
           setSettingsState(syncedSettings);
@@ -1573,10 +1573,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       nextDel.add(invitationId);
       if (target?.recipientEmail) nextDel.add(target.recipientEmail.toLowerCase());
       localStorage.setItem('padula_deleted_invitation_ids', JSON.stringify(Array.from(nextDel)));
-    } catch {}
+    } catch { }
     setStaffInvitations(prev => {
       const updated = prev.filter(i => i.id !== invitationId);
-      try { localStorage.setItem('padula_staff_invitations', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_staff_invitations', JSON.stringify(updated)); } catch { }
       return updated;
     });
     if (latestInvitation?.id === invitationId) {
@@ -1607,11 +1607,11 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         if (i.recipientEmail) nextDel.add(i.recipientEmail.toLowerCase());
       });
       localStorage.setItem('padula_deleted_invitation_ids', JSON.stringify(Array.from(nextDel)));
-    } catch {}
+    } catch { }
 
     setStaffInvitations(prev => {
       const updated = prev.filter(i => i.apiDeliveryStatus === 'sent');
-      try { localStorage.setItem('padula_staff_invitations', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_staff_invitations', JSON.stringify(updated)); } catch { }
       return updated;
     });
     if (latestInvitation && undeliveredIds.includes(latestInvitation.id)) {
@@ -1635,10 +1635,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const nextDel = new Set(Array.isArray(prevDel) ? prevDel : []);
       nextDel.add(logId);
       localStorage.setItem('padula_deleted_email_log_ids', JSON.stringify(Array.from(nextDel)));
-    } catch {}
+    } catch { }
     setEmailSendLogs(prev => {
       const updated = prev.filter(l => l.id !== logId);
-      try { localStorage.setItem('padula_email_send_logs', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_email_send_logs', JSON.stringify(updated)); } catch { }
       return updated;
     });
     supabase.from('email_send_logs').delete().eq('id', logId).then();
@@ -1647,9 +1647,9 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const clearEmailSendLogs = useCallback(() => {
     try {
       localStorage.setItem('padula_cleared_email_logs_at', String(Date.now()));
-    } catch {}
+    } catch { }
     setEmailSendLogs([]);
-    try { localStorage.setItem('padula_email_send_logs', JSON.stringify([])); } catch {}
+    try { localStorage.setItem('padula_email_send_logs', JSON.stringify([])); } catch { }
     supabase.from('email_send_logs').delete().neq('id', 'keep_none').then();
   }, []);
 
@@ -1696,7 +1696,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     setStaffInvitations(prev => {
       const updated = prev.map(i => (i.id === inv.id ? updatedInv : i));
-      try { localStorage.setItem('padula_staff_invitations', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_staff_invitations', JSON.stringify(updated)); } catch { }
       return updated;
     });
 
@@ -1713,7 +1713,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           ? { ...s, password: cleanPwd, mustChangePassword: false, status: 'active' as StaffStatus, invitationStatus: 'accepted' as InvitationStatus, lastLoginAt: nowIso }
           : s
       );
-      try { localStorage.setItem('padula_staff', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_staff', JSON.stringify(updated)); } catch { }
       return updated;
     });
 
@@ -1723,7 +1723,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           ? { ...u, password: cleanPwd, mustChangePassword: false, status: 'active' as StaffStatus, invitationStatus: 'accepted' as InvitationStatus, isActive: true }
           : u
       );
-      try { localStorage.setItem('padula_registered_users', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_registered_users', JSON.stringify(updated)); } catch { }
       return updated;
     });
 
@@ -1767,13 +1767,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       mustChangePassword: false,
     };
     setCurrentUserState(updatedUser);
-    try { localStorage.setItem('padula_current_user', JSON.stringify(updatedUser)); } catch {}
+    try { localStorage.setItem('padula_current_user', JSON.stringify(updatedUser)); } catch { }
 
     setStaff(prev => {
       const updated = prev.map(s =>
         s.email.toLowerCase() === cleanEmail ? { ...s, password: cleanPwd, mustChangePassword: false } : s
       );
-      try { localStorage.setItem('padula_staff', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_staff', JSON.stringify(updated)); } catch { }
       return updated;
     });
 
@@ -1781,7 +1781,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const updated = prev.map(u =>
         u.email.toLowerCase() === cleanEmail ? { ...u, password: cleanPwd, mustChangePassword: false } : u
       );
-      try { localStorage.setItem('padula_registered_users', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_registered_users', JSON.stringify(updated)); } catch { }
       return updated;
     });
 
@@ -2934,7 +2934,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     if (!targetTeam) return;
     setTeams(prev => {
       const next = prev.map(t => (t.id === teamId ? { ...t, coach: coachName || undefined } : t));
-      try { localStorage.setItem('padula_teams', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('padula_teams', JSON.stringify(next)); } catch { }
       return next;
     });
     supabase.from('teams').update({ coach: coachName || null }).eq('id', teamId).then();
@@ -2960,7 +2960,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     if (!targetEvent) return;
     setEvents(prev => {
       const next = prev.map(e => (e.id === eventId ? { ...e, referee: refereeName || undefined } : e));
-      try { localStorage.setItem('padula_events', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('padula_events', JSON.stringify(next)); } catch { }
       return next;
     });
     supabase.from('tournament_events').update({ referee: refereeName || null }).eq('id', eventId).then();
@@ -3541,7 +3541,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const baseStartHour = event.startTime ? (parseInt(event.startTime.split(':')[0], 10) || 9) : 9;
     const baseStartMin = event.startTime ? (event.startTime.split(':')[1] || '00') : '00';
     const N = sportTeams.length;
-    let P = N > 8 ? 16 : 8;
+    let P = 2;
+    while (P < Math.max(2, N)) P *= 2;
     let totalRounds = Math.round(Math.log2(P));
 
     const isGroupPhaseFormat =
@@ -3817,7 +3818,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const initialLadder = generateInitialLadder(event.sport, sportTeams, event.id);
       setLadderEntries(prev => {
         const next = [...prev.filter(e => e.sport !== event!.sport), ...initialLadder];
-        try { localStorage.setItem('padula_ladder_entries', JSON.stringify(next)); } catch {}
+        try { localStorage.setItem('padula_ladder_entries', JSON.stringify(next)); } catch { }
         return next;
       });
       if (initialLadder.length > 0) {
@@ -3896,19 +3897,36 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       matchesByRound[totalRounds - 1][0].nextMatchId = null;
       matchesByRound[totalRounds - 1][0].nextSlot = null;
 
-      // Place registered teams into Round 1 (seeded or sequential/random)
+      // Place registered teams into Round 1 (seeded or sequential/random) with automatic BYEs when N >= 2
       const seedOrder = seedingMode === 'seeded' ? getSeedOrder(P) : Array.from({ length: P }, (_, i) => i + 1);
       const round1Matches = matchesByRound[0];
+      const allCreated = matchesByRound.flat();
       for (let slot = 0; slot < round1Matches.length; slot++) {
         const m = round1Matches[slot];
         const teamAObj = sportTeams[seedOrder[slot * 2] - 1] || null;
         const teamBObj = sportTeams[seedOrder[slot * 2 + 1] - 1] || null;
 
-        m.teamA = teamAObj ? teamAObj.name : 'TBD';
-        m.teamB = teamBObj ? teamBObj.name : 'TBD';
-        m.status = 'scheduled';
-        m.winner = undefined;
-        m.isBye = false;
+        if (N >= 2 && effectiveConfig.allowByes !== false && ((teamAObj && !teamBObj) || (!teamAObj && teamBObj))) {
+          const advancing = (teamAObj || teamBObj)!;
+          m.teamA = teamAObj ? teamAObj.name : 'BYE';
+          m.teamB = teamBObj ? teamBObj.name : 'BYE';
+          m.status = 'finished';
+          m.winner = advancing.name;
+          m.isBye = true;
+          if (m.nextMatchId) {
+            const parent = allCreated.find(pm => pm.id === m.nextMatchId);
+            if (parent) {
+              if (m.nextSlot === 'A') parent.teamA = advancing.name;
+              else if (m.nextSlot === 'B') parent.teamB = advancing.name;
+            }
+          }
+        } else {
+          m.teamA = teamAObj ? teamAObj.name : 'TBD';
+          m.teamB = teamBObj ? teamBObj.name : 'TBD';
+          m.status = 'scheduled';
+          m.winner = undefined;
+          m.isBye = false;
+        }
       }
     }
 
@@ -4223,12 +4241,12 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const { updatedEntries, challenge } = resolveLadderChallenge(sportEntries, challengerTeam, defenderTeam, winnerTeam);
     setLadderEntries(prev => {
       const next = [...prev.filter(e => e.sport !== sport), ...updatedEntries];
-      try { localStorage.setItem('padula_ladder_entries', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('padula_ladder_entries', JSON.stringify(next)); } catch { }
       return next;
     });
     setLadderChallenges(prev => {
       const next = [challenge, ...prev];
-      try { localStorage.setItem('padula_ladder_challenges', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('padula_ladder_challenges', JSON.stringify(next)); } catch { }
       return next;
     });
     addAuditLog('score_finalize', `Ladder challenge: ${challengerTeam} vs ${defenderTeam} — Winner: ${winnerTeam}`, challenge.id, 'LadderChallenge');
@@ -4266,7 +4284,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         entry,
         ...prev.filter(p => !(p.matchId === pred.matchId && p.deviceId === pred.deviceId)),
       ];
-      try { localStorage.setItem('padula_bracket_predictions', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('padula_bracket_predictions', JSON.stringify(next)); } catch { }
       return next;
     });
     supabase.from('bracket_predictions').upsert([{
@@ -4297,7 +4315,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     };
     setBracketVotes(prev => {
       const next = [vote, ...prev];
-      try { localStorage.setItem('padula_bracket_votes', JSON.stringify(next)); } catch {}
+      try { localStorage.setItem('padula_bracket_votes', JSON.stringify(next)); } catch { }
       return next;
     });
     setMatches(prev => prev.map(m => {
@@ -4736,7 +4754,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     };
     setPlayers(prev => {
       const updated = [...prev, newPlayer];
-      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch { }
       return updated;
     });
     if (playerData.teamId) {
@@ -4771,7 +4789,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
     setPlayers(prev => {
       const updated = prev.map(p => p.id === id ? { ...p, ...updates } : p);
-      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch { }
       return updated;
     });
     if (updates.teamId !== undefined) {
@@ -4836,24 +4854,24 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
         const nextLogs = delta > 0
           ? [
-              {
-                id: `foul-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                matchId,
-                matchLabel: targetMatch ? `${targetMatch.teamA} vs ${targetMatch.teamB}` : undefined,
-                foulType,
-                period,
-                timestamp: nowIso,
-              },
-              ...(p.foulLogs || []),
-            ].slice(0, 50)
+            {
+              id: `foul-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              matchId,
+              matchLabel: targetMatch ? `${targetMatch.teamA} vs ${targetMatch.teamB}` : undefined,
+              foulType,
+              period,
+              timestamp: nowIso,
+            },
+            ...(p.foulLogs || []),
+          ].slice(0, 50)
           : (p.foulLogs || []).slice(1);
 
         const nextMatchStats = (p.matchStats && p.matchStats.length > 0)
           ? p.matchStats.map((ms, idx) =>
-              (matchId && ms.matchId === matchId) || (!matchId && idx === 0)
-                ? { ...ms, fouls: Math.max(0, (ms.fouls || 0) + delta) }
-                : ms
-            )
+            (matchId && ms.matchId === matchId) || (!matchId && idx === 0)
+              ? { ...ms, fouls: Math.max(0, (ms.fouls || 0) + delta) }
+              : ms
+          )
           : p.matchStats;
 
         return {
@@ -4868,7 +4886,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           matchStats: nextMatchStats,
         };
       });
-      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch { }
       const updatedPlayer = updated.find(p => p.id === playerId);
       if (updatedPlayer) {
         supabase
@@ -4902,17 +4920,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           const teamSide: 'A' | 'B' = teamObj?.name === m.teamB ? 'B' : 'A';
           const nextTimeline = delta > 0 && targetPlayer
             ? [
-                ...(m.timeline || []),
-                {
-                  id: `tl-foul-${Date.now()}`,
-                  time: period || m.round || 'LIVE',
-                  team: teamSide,
-                  player: targetPlayer.name,
-                  type: 'foul' as const,
-                  description: `${foulType} recorded on #${targetPlayer.jerseyNumber} ${targetPlayer.name} (${nextTotal} match foul${nextTotal === 1 ? '' : 's'})`,
-                  scoreSnapshot: `${m.scoreA} - ${m.scoreB}`,
-                },
-              ]
+              ...(m.timeline || []),
+              {
+                id: `tl-foul-${Date.now()}`,
+                time: period || m.round || 'LIVE',
+                team: teamSide,
+                player: targetPlayer.name,
+                type: 'foul' as const,
+                description: `${foulType} recorded on #${targetPlayer.jerseyNumber} ${targetPlayer.name} (${nextTotal} match foul${nextTotal === 1 ? '' : 's'})`,
+                scoreSnapshot: `${m.scoreA} - ${m.scoreB}`,
+              },
+            ]
             : m.timeline;
 
           return {
@@ -4961,7 +4979,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     setPlayers(prev => {
       const updated = prev.map(p => (p.id === playerId ? { ...p, rosterStatus: resolvedStatus } : p));
-      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch {}
+      try { localStorage.setItem('padula_players', JSON.stringify(updated)); } catch { }
       supabase.from('players').update({ roster_status: resolvedStatus }).eq('id', playerId).then();
       return updated;
     });

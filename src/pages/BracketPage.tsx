@@ -14,6 +14,7 @@ import {
   CheckIcon,
 } from '../components/Icons';
 import TournamentTreeBracket from '../components/TournamentTreeBracket';
+import FlexibleBracketView from '../components/FlexibleBracketView';
 import { isPlaceholder, getRoundName } from '../lib/bracket';
 import { SPORTS_CATALOG, getSportName } from '../lib/sports';
 import type { TournamentFormat } from '../types';
@@ -540,13 +541,19 @@ export default function BracketPage() {
                       ? 'Double Elimination'
                       : selectedFormat === 'round_robin'
                         ? 'Round Robin (All vs All)'
-                        : selectedFormat === 'point_system'
-                          ? 'Point System (Standings)'
-                          : selectedFormat === 'combined_rr_elim'
-                            ? 'Round Robin + Elimination'
-                            : selectedFormat === 'combined_pts_elim'
-                              ? 'Point System + Elimination'
-                              : 'Single Elimination (Knockout)'}
+                        : selectedFormat === 'group_stage'
+                          ? 'Group Stage → Knockout'
+                          : selectedFormat === 'swiss'
+                            ? 'Swiss System'
+                            : selectedFormat === 'ladder'
+                              ? 'Ladder / Pyramid'
+                              : selectedFormat === 'point_system'
+                                ? 'Point System (Standings)'
+                                : selectedFormat === 'combined_rr_elim'
+                                  ? 'Round Robin + Elimination'
+                                  : selectedFormat === 'combined_pts_elim'
+                                    ? 'Point System + Elimination'
+                                    : 'Single Elimination (Knockout)'}
                   </span>
                 </div>
               </div>
@@ -558,8 +565,11 @@ export default function BracketPage() {
                 <div className="sync-control-dropdown-menu" onClick={e => e.stopPropagation()}>
                   {[
                     { id: 'single_elimination', label: 'Single Elimination (Knockout)', desc: 'Standard knockout tournament tree bracket' },
-                    { id: 'double_elimination', label: 'Double Elimination', desc: 'Winners & Losers brackets + Grand Final' },
+                    { id: 'double_elimination', label: 'Double Elimination', desc: 'Winners & Lower brackets + Grand Final' },
                     { id: 'round_robin', label: 'Round Robin (All vs All)', desc: 'Every team plays all other teams in the group' },
+                    { id: 'group_stage', label: 'Group Stage → Knockout', desc: 'Groups round-robin, top teams advance to knockout' },
+                    { id: 'swiss', label: 'Swiss System', desc: 'Pair teams with similar records, no elimination' },
+                    { id: 'ladder', label: 'Ladder / Pyramid', desc: 'Ranked teams challenge above to swap positions' },
                     { id: 'point_system', label: 'Point System (Standings)', desc: 'Rank teams by custom Win / Draw / Loss points' },
                     { id: 'combined_rr_elim', label: 'Combined: Round Robin → Elimination', desc: 'Group stage first, then Top N advance to knockout' },
                     { id: 'combined_pts_elim', label: 'Combined: Point System → Elimination', desc: 'Points stage first, then Top N advance to knockout' },
@@ -769,7 +779,15 @@ export default function BracketPage() {
             </div>
           )}
 
-          {bracketStyle === 'symmetrical' && (!isRoundRobinEvent || hasEliminationStage) ? (
+          {bracketStyle === 'symmetrical' && (
+            selectedFormat === 'group_stage' ||
+            selectedFormat === 'swiss' ||
+            selectedFormat === 'ladder' ||
+            selectedFormat === 'round_robin' ||
+            selectedFormat === 'point_system'
+          ) && !hasEliminationStage ? (
+            <FlexibleBracketView sportId={currentSport} isPublicView={false} />
+          ) : bracketStyle === 'symmetrical' && (!isRoundRobinEvent || hasEliminationStage) ? (
           <TournamentTreeBracket
             initialSportId={currentSport}
             showSportSelector={true}

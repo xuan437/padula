@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { SPORTS_CATALOG, getSportName } from '../lib/sports';
+import { getEffectiveCompetitionConfig } from '../services/settingsService';
 import { isPlaceholder } from '../lib/bracket';
 import { TrophyIcon, TrashIcon } from './Icons';
 import type { Match } from '../types';
@@ -315,8 +316,9 @@ export default function TournamentTreeBracket({
   isPublicView?: boolean;
   onSportChange?: (sportId: string) => void;
 }) {
-  const { matches, teams, deleteBracket, currentUser, activeView } = useApp();
+  const { matches, teams, deleteBracket, currentUser, activeView, settings } = useApp();
   const [selectedSport, setSelectedSport] = useState<string>(initialSportId || 's1');
+  const effectiveConfig = useMemo(() => getEffectiveCompetitionConfig(settings, selectedSport), [settings, selectedSport]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -337,20 +339,32 @@ export default function TournamentTreeBracket({
 
   // Dynamic tree with real matches blended in from the scoring desk
   const treeData = useMemo(() => {
-    const rawMatches = matches.filter(
+    const allSportMatches = matches.filter(
       m => m.sport === selectedSport || getSportName(m.sport).toLowerCase() === sportMeta.name.toLowerCase()
     );
+    const losersMatches = allSportMatches
+      .filter(m => m.bracketSide === 'losers')
+      .sort((a, b) => (a.roundNumber || 1) - (b.roundNumber || 1) || (a.matchNumber || 0) - (b.matchNumber || 0));
+    const grandFinalMatches = allSportMatches
+      .filter(m => m.bracketSide === 'grand_final')
+      .sort((a, b) => (a.roundNumber || 1) - (b.roundNumber || 1) || (a.matchNumber || 0) - (b.matchNumber || 0));
+    const rawMatches = allSportMatches.filter(m => m.bracketSide !== 'losers');
 
     const base = SPORT_TREES_16[selectedSport] || SPORT_TREES_16['s1'];
     const sportTeams = (teams || []).filter(t => t.sport === selectedSport && t.isActive !== false);
 
-    const maxRound = rawMatches.length > 0 ? Math.max(...rawMatches.map(m => m.roundNumber || 1)) : (sportTeams.length > 8 ? 4 : 3);
+    let defaultPow2 = 2;
+    while (defaultPow2 < Math.max(2, sportTeams.length)) defaultPow2 *= 2;
+    const defaultRounds = Math.round(Math.log2(defaultPow2));
+
+    const maxRound = rawMatches.length > 0 ? Math.max(...rawMatches.map(m => m.roundNumber || 1)) : defaultRounds;
     const hasR16 = rawMatches.length > 0
       ? (rawMatches.some(m => {
           const r = (m.round || '').toLowerCase();
           return r.includes('16') || r.includes('r16');
-        }) || maxRound >= 4)
-      : (sportTeams.length > 8);
+        }) || maxRound === 4)
+      : (defaultRounds === 4);
+    const totalRounds = Math.max(1, maxRound);
 
     const cleanName = (name?: string | null): string => {
       if (!name) return 'TBD';
@@ -600,24 +614,41 @@ export default function TournamentTreeBracket({
     const sfNums = [1, 2].map(s => allocNum(sfBaseOffset + s, sfSlots[s]));
     const finalNum = allocNum(hasR16 ? 15 : 7, finalMatch);
 
-    // Build ordered list of bracket matches from Match #1 onward
+    // Build ordered list of bracket matches from Match #1 onward (flexible to any round count)
     const stageList: { num: number; round: string; match?: Match }[] = [];
-    let roundIdx = 1;
-    if (hasR16) {
-      for (let s = 1; s <= 8; s++) {
-        stageList.push({ num: r16Nums[s - 1], round: `Round ${roundIdx}`, match: r16Slots[s] });
+    if (totalRounds >= 5 && rawMatches.length > 0) {
+      const sortedLarge = [...rawMatches].sort(
+        (a, b) => (a.roundNumber || 1) - (b.roundNumber || 1) || (a.matchNumber || 0) - (b.matchNumber || 0) || (a.slot || 0) - (b.slot || 0)
+      );
+      sortedLarge.forEach((m, idx) => {
+        stageList.push({
+          num: m.matchNumber && m.matchNumber > 0 ? m.matchNumber : idx + 1,
+          round: `Round ${m.roundNumber || 1}`,
+          match: m,
+        });
+      });
+    } else {
+      let roundIdx = 1;
+      if (totalRounds >= 4 && hasR16) {
+        for (let s = 1; s <= 8; s++) {
+          stageList.push({ num: r16Nums[s - 1], round: `Round ${roundIdx}`, match: r16Slots[s] });
+        }
+        roundIdx++;
       }
-      roundIdx++;
+      if (totalRounds >= 3) {
+        for (let s = 1; s <= 4; s++) {
+          stageList.push({ num: qfNums[s - 1], round: `Round ${roundIdx}`, match: qfSlots[s] });
+        }
+        roundIdx++;
+      }
+      if (totalRounds >= 2) {
+        for (let s = 1; s <= 2; s++) {
+          stageList.push({ num: sfNums[s - 1], round: `Round ${roundIdx}`, match: sfSlots[s] });
+        }
+        roundIdx++;
+      }
+      stageList.push({ num: finalNum, round: `Round ${roundIdx}`, match: finalMatch });
     }
-    for (let s = 1; s <= 4; s++) {
-      stageList.push({ num: qfNums[s - 1], round: `Round ${roundIdx}`, match: qfSlots[s] });
-    }
-    roundIdx++;
-    for (let s = 1; s <= 2; s++) {
-      stageList.push({ num: sfNums[s - 1], round: `Round ${roundIdx}`, match: sfSlots[s] });
-    }
-    roundIdx++;
-    stageList.push({ num: finalNum, round: `Round ${roundIdx}`, match: finalMatch });
 
     stageList.sort((a, b) => a.num - b.num);
 
@@ -675,6 +706,8 @@ export default function TournamentTreeBracket({
       };
     });
 
+    const actualTeamCount = sportTeams.length >= 2 ? sportTeams.length : Math.pow(2, totalRounds);
+
     return {
       leftR16,
       leftQF,
@@ -684,7 +717,11 @@ export default function TournamentTreeBracket({
       rightQF,
       rightR16,
       hasR16,
-      totalTeams: hasR16 ? 16 : 8,
+      totalRounds,
+      rawMatches,
+      losersMatches,
+      grandFinalMatches,
+      totalTeams: actualTeamCount,
       matchLabels,
       orderedMatches,
     };
@@ -841,26 +878,77 @@ export default function TournamentTreeBracket({
           }}
         >
           {(() => {
-            const hasR16 = Boolean(treeData.hasR16);
-            const xOffset = hasR16 ? 0 : 170;
-            const canvasWidth = hasR16 ? 1260 : 920;
+            const totalRounds = (treeData as any).totalRounds ?? (treeData.hasR16 ? 4 : 3);
+            const rawMatchesList: Match[] = (treeData as any).rawMatches || [];
+
+            if (totalRounds >= 5 && rawMatchesList.length > 0) {
+              const roundNumbers = Array.from(new Set(rawMatchesList.map(m => m.roundNumber || 1))).sort((a, b) => a - b);
+              return (
+                <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start', padding: '8px 4px', minWidth: 'max-content' }}>
+                  {roundNumbers.map(rn => {
+                    const rMatches = rawMatchesList
+                      .filter(m => (m.roundNumber || 1) === rn)
+                      .sort((a, b) => (a.slot || 0) - (b.slot || 0) || (a.matchNumber || 0) - (b.matchNumber || 0));
+                    return (
+                      <div key={rn} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 190 }}>
+                        <div style={{ fontSize: 10.5, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'center' }}>
+                          {rn === roundNumbers[roundNumbers.length - 1] ? 'Champion Match' : `Round ${rn}`}
+                        </div>
+                        {rMatches.map((m, idx) => (
+                          <div
+                            key={m.id}
+                            style={{
+                              background: 'var(--bg-elevated)',
+                              border: m.status === 'live' ? '1.5px solid #38bdf8' : '1px solid var(--border)',
+                              borderRadius: 10,
+                              padding: '8px 10px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 4,
+                            }}
+                          >
+                            <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--accent)' }}>
+                              Match #{m.matchNumber || idx + 1} {m.isBye ? '· BYE' : m.status === 'live' ? '· LIVE' : ''}
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: m.winner === m.teamA ? 800 : 600, color: m.winner === m.teamA ? 'var(--accent)' : 'var(--text-primary)' }}>
+                              <span>{m.teamA || 'TBD'}</span>
+                              <span>{(m.status === 'live' || m.status === 'finished') && !m.isBye ? m.scoreA : ''}</span>
+                            </div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, fontWeight: m.winner === m.teamB ? 800 : 600, color: m.winner === m.teamB ? 'var(--accent)' : 'var(--text-primary)' }}>
+                              <span>{m.teamB || 'TBD'}</span>
+                              <span>{(m.status === 'live' || m.status === 'finished') && !m.isBye ? m.scoreB : ''}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            }
+
+            const hasR16 = totalRounds === 4 && Boolean(treeData.hasR16);
+            const hasQF = totalRounds >= 3;
+            const hasSF = totalRounds >= 2;
+            const xOffset = hasR16 ? 0 : hasQF ? 170 : hasSF ? 345 : 520;
+            const canvasWidth = hasR16 ? 1260 : hasQF ? 920 : hasSF ? 570 : 220;
             const x = (val: number) => val - xOffset;
 
             return (
-              /* ── Mathematical Symmetrical Canvas (920px for 8-Team / 1260px for 16-Team) ── */
+              /* ── Mathematical Symmetrical Canvas (Adapts to 2, 4, 8, or 16+ teams) ── */
               <div
                 style={{
                   position: 'relative',
                   width: `${canvasWidth}px`,
                   minWidth: `${canvasWidth}px`,
-                  height: '425px',
+                  height: totalRounds <= 1 ? '260px' : '425px',
                   margin: '0 auto',
                 }}
               >
                 {/* ── EXACT MATHEMATICAL SVG CONNECTOR NETWORK (ZERO MISALIGNMENT) ── */}
                 <svg
                   width={canvasWidth}
-                  height="425"
+                  height={totalRounds <= 1 ? '260' : '425'}
                   style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none', zIndex: 1 }}
                 >
                   {/* ── LEFT: R16 to QF (Only if Round of 16 exists in this tournament) ── */}
@@ -873,19 +961,29 @@ export default function TournamentTreeBracket({
                     </>
                   )}
 
-                  {/* ── LEFT: QF to SF (Anchored across match badges directly to SF nodes) ── */}
-                  <path d={`M ${x(326)} 53 H ${x(345)} V 147 H ${x(326)} M ${x(258)} 100 H ${x(365)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
-                  <path d={`M ${x(326)} 273 H ${x(345)} V 367 H ${x(326)} M ${x(258)} 320 H ${x(365)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
+                  {/* ── LEFT: QF to SF ── */}
+                  {hasQF && (
+                    <>
+                      <path d={`M ${x(326)} 53 H ${x(345)} V 147 H ${x(326)} M ${x(258)} 100 H ${x(365)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
+                      <path d={`M ${x(326)} 273 H ${x(345)} V 367 H ${x(326)} M ${x(258)} 320 H ${x(365)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
+                    </>
+                  )}
 
-                  {/* ── LEFT: SF to Final (Anchored across Match #5 badge directly to Championship Final) ── */}
-                  <path d={`M ${x(501)} 100 H ${x(520)} V 320 H ${x(501)} M ${x(433)} 210 H ${x(540)}`} stroke="var(--border)" strokeWidth="2" fill="none" />
+                  {/* ── LEFT & RIGHT: SF to Final ── */}
+                  {hasSF && (
+                    <>
+                      <path d={`M ${x(501)} 100 H ${x(520)} V 320 H ${x(501)} M ${x(433)} 210 H ${x(540)}`} stroke="var(--border)" strokeWidth="2" fill="none" />
+                      <path d={`M ${x(759)} 100 H ${x(740)} V 320 H ${x(759)} M ${x(827)} 210 H ${x(720)}`} stroke="var(--border)" strokeWidth="2" fill="none" />
+                    </>
+                  )}
 
-                  {/* ── RIGHT: Final to SF (Anchored across Match #6 badge directly to Championship Final) ── */}
-                  <path d={`M ${x(759)} 100 H ${x(740)} V 320 H ${x(759)} M ${x(827)} 210 H ${x(720)}`} stroke="var(--border)" strokeWidth="2" fill="none" />
-
-                  {/* ── RIGHT: SF to QF (Anchored across match badges directly to SF nodes) ── */}
-                  <path d={`M ${x(934)} 53 H ${x(915)} V 147 H ${x(934)} M ${x(1002)} 100 H ${x(895)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
-                  <path d={`M ${x(934)} 273 H ${x(915)} V 367 H ${x(934)} M ${x(1002)} 320 H ${x(895)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
+                  {/* ── RIGHT: SF to QF ── */}
+                  {hasQF && (
+                    <>
+                      <path d={`M ${x(934)} 53 H ${x(915)} V 147 H ${x(934)} M ${x(1002)} 100 H ${x(895)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
+                      <path d={`M ${x(934)} 273 H ${x(915)} V 367 H ${x(934)} M ${x(1002)} 320 H ${x(895)}`} stroke="var(--border)" strokeWidth="1.75" fill="none" />
+                    </>
+                  )}
 
                   {/* ── RIGHT: QF to R16 (Only if Round of 16 exists in this tournament) ── */}
                   {hasR16 && (
@@ -920,25 +1018,33 @@ export default function TournamentTreeBracket({
                 )}
 
                 {/* ── LEFT COLUMN 2: QUARTER-FINALS ──────────────────────── */}
-                <div style={{ position: 'absolute', left: `${x(190)}px`, top: '36px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[0][0]} /></div>
-                <div style={{ position: 'absolute', left: `${x(190)}px`, top: '130px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[0][1]} /></div>
-                {treeData.matchLabels?.qf[0] && <MatchNumberBadge num={treeData.matchLabels.qf[0].num} status={treeData.matchLabels.qf[0].status} isNextUp={treeData.matchLabels.qf[0].isNextUp} left={x(258)} top={100} />}
+                {hasQF && (
+                  <>
+                    <div style={{ position: 'absolute', left: `${x(190)}px`, top: '36px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[0][0]} /></div>
+                    <div style={{ position: 'absolute', left: `${x(190)}px`, top: '130px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[0][1]} /></div>
+                    {treeData.matchLabels?.qf[0] && <MatchNumberBadge num={treeData.matchLabels.qf[0].num} status={treeData.matchLabels.qf[0].status} isNextUp={treeData.matchLabels.qf[0].isNextUp} left={x(258)} top={100} />}
 
-                <div style={{ position: 'absolute', left: `${x(190)}px`, top: '256px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[1][0]} /></div>
-                <div style={{ position: 'absolute', left: `${x(190)}px`, top: '350px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[1][1]} /></div>
-                {treeData.matchLabels?.qf[1] && <MatchNumberBadge num={treeData.matchLabels.qf[1].num} status={treeData.matchLabels.qf[1].status} isNextUp={treeData.matchLabels.qf[1].isNextUp} left={x(258)} top={320} />}
+                    <div style={{ position: 'absolute', left: `${x(190)}px`, top: '256px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[1][0]} /></div>
+                    <div style={{ position: 'absolute', left: `${x(190)}px`, top: '350px', zIndex: 2 }}><MatchNodeBox team={treeData.leftQF[1][1]} /></div>
+                    {treeData.matchLabels?.qf[1] && <MatchNumberBadge num={treeData.matchLabels.qf[1].num} status={treeData.matchLabels.qf[1].status} isNextUp={treeData.matchLabels.qf[1].isNextUp} left={x(258)} top={320} />}
+                  </>
+                )}
 
                 {/* ── LEFT COLUMN 3: SEMI-FINALS ─────────────────────────── */}
-                <div style={{ position: 'absolute', left: `${x(365)}px`, top: '83px', zIndex: 2 }}><MatchNodeBox team={treeData.leftSF[0]} /></div>
-                <div style={{ position: 'absolute', left: `${x(365)}px`, top: '303px', zIndex: 2 }}><MatchNodeBox team={treeData.leftSF[1]} /></div>
-                {treeData.matchLabels?.sf[0] && <MatchNumberBadge num={treeData.matchLabels.sf[0].num} status={treeData.matchLabels.sf[0].status} isNextUp={treeData.matchLabels.sf[0].isNextUp} left={x(433)} top={210} />}
+                {hasSF && (
+                  <>
+                    <div style={{ position: 'absolute', left: `${x(365)}px`, top: '83px', zIndex: 2 }}><MatchNodeBox team={treeData.leftSF[0]} /></div>
+                    <div style={{ position: 'absolute', left: `${x(365)}px`, top: '303px', zIndex: 2 }}><MatchNodeBox team={treeData.leftSF[1]} /></div>
+                    {treeData.matchLabels?.sf[0] && <MatchNumberBadge num={treeData.matchLabels.sf[0].num} status={treeData.matchLabels.sf[0].status} isNextUp={treeData.matchLabels.sf[0].isNextUp} left={x(433)} top={210} />}
+                  </>
+                )}
 
                 {/* ── CENTER: CHAMPIONSHIP FINAL & TROPHY ────────────────── */}
                 <div
                   style={{
                     position: 'absolute',
                     left: `${x(540)}px`,
-                    top: '104px',
+                    top: totalRounds <= 1 ? '16px' : '104px',
                     width: '180px',
                     boxSizing: 'border-box',
                     zIndex: 4,
@@ -1026,18 +1132,26 @@ export default function TournamentTreeBracket({
                 </div>
 
                 {/* ── RIGHT COLUMN 3: SEMI-FINALS ────────────────────────── */}
-                <div style={{ position: 'absolute', left: `${x(759)}px`, top: '83px', zIndex: 2 }}><MatchNodeBox team={treeData.rightSF[0]} align="right" /></div>
-                <div style={{ position: 'absolute', left: `${x(759)}px`, top: '303px', zIndex: 2 }}><MatchNodeBox team={treeData.rightSF[1]} align="right" /></div>
-                {treeData.matchLabels?.sf[1] && <MatchNumberBadge num={treeData.matchLabels.sf[1].num} status={treeData.matchLabels.sf[1].status} isNextUp={treeData.matchLabels.sf[1].isNextUp} left={x(827)} top={210} />}
+                {hasSF && (
+                  <>
+                    <div style={{ position: 'absolute', left: `${x(759)}px`, top: '83px', zIndex: 2 }}><MatchNodeBox team={treeData.rightSF[0]} align="right" /></div>
+                    <div style={{ position: 'absolute', left: `${x(759)}px`, top: '303px', zIndex: 2 }}><MatchNodeBox team={treeData.rightSF[1]} align="right" /></div>
+                    {treeData.matchLabels?.sf[1] && <MatchNumberBadge num={treeData.matchLabels.sf[1].num} status={treeData.matchLabels.sf[1].status} isNextUp={treeData.matchLabels.sf[1].isNextUp} left={x(827)} top={210} />}
+                  </>
+                )}
 
                 {/* ── RIGHT COLUMN 2: QUARTER-FINALS ─────────────────────── */}
-                <div style={{ position: 'absolute', left: `${x(934)}px`, top: '36px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[0][0]} align="right" /></div>
-                <div style={{ position: 'absolute', left: `${x(934)}px`, top: '130px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[0][1]} align="right" /></div>
-                {treeData.matchLabels?.qf[2] && <MatchNumberBadge num={treeData.matchLabels.qf[2].num} status={treeData.matchLabels.qf[2].status} isNextUp={treeData.matchLabels.qf[2].isNextUp} left={x(1002)} top={100} />}
+                {hasQF && (
+                  <>
+                    <div style={{ position: 'absolute', left: `${x(934)}px`, top: '36px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[0][0]} align="right" /></div>
+                    <div style={{ position: 'absolute', left: `${x(934)}px`, top: '130px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[0][1]} align="right" /></div>
+                    {treeData.matchLabels?.qf[2] && <MatchNumberBadge num={treeData.matchLabels.qf[2].num} status={treeData.matchLabels.qf[2].status} isNextUp={treeData.matchLabels.qf[2].isNextUp} left={x(1002)} top={100} />}
 
-                <div style={{ position: 'absolute', left: `${x(934)}px`, top: '256px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[1][0]} align="right" /></div>
-                <div style={{ position: 'absolute', left: `${x(934)}px`, top: '350px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[1][1]} align="right" /></div>
-                {treeData.matchLabels?.qf[3] && <MatchNumberBadge num={treeData.matchLabels.qf[3].num} status={treeData.matchLabels.qf[3].status} isNextUp={treeData.matchLabels.qf[3].isNextUp} left={x(1002)} top={320} />}
+                    <div style={{ position: 'absolute', left: `${x(934)}px`, top: '256px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[1][0]} align="right" /></div>
+                    <div style={{ position: 'absolute', left: `${x(934)}px`, top: '350px', zIndex: 2 }}><MatchNodeBox team={treeData.rightQF[1][1]} align="right" /></div>
+                    {treeData.matchLabels?.qf[3] && <MatchNumberBadge num={treeData.matchLabels.qf[3].num} status={treeData.matchLabels.qf[3].status} isNextUp={treeData.matchLabels.qf[3].isNextUp} left={x(1002)} top={320} />}
+                  </>
+                )}
 
                 {/* ── RIGHT COLUMN 1: ROUND OF 16 (Rendered only if R16 exists) ── */}
                 {hasR16 && (
@@ -1078,6 +1192,58 @@ export default function TournamentTreeBracket({
         }}>
           <span>↔ Scroll or drag horizontally to inspect full tournament bracket</span>
         </div>
+
+        {/* ── Lower Bracket & Grand Final (Double Elimination) ────────── */}
+        {(treeData as any).losersMatches?.length > 0 && (!isPublicView || effectiveConfig.showLowerBracketInPublic !== false) && (
+          <div style={{
+            marginTop: '16px',
+            padding: '14px 16px',
+            borderRadius: '12px',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border)',
+            width: '100%',
+            boxSizing: 'border-box',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+              <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Lower Bracket &amp; Grand Final
+              </span>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Best of {effectiveConfig.lowerBracketBestOf === 'best_of_5' ? 5 : effectiveConfig.lowerBracketBestOf === 'best_of_3' ? 3 : 1}
+                {effectiveConfig.doubleElimBracketReset ? ' · Bracket Reset Enabled' : ''}
+              </span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
+              {[...((treeData as any).losersMatches as Match[]), ...(((treeData as any).grandFinalMatches as Match[]) || [])].map((m, idx) => (
+                <div
+                  key={m.id}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'var(--bg-surface)',
+                    border: m.status === 'live' ? '1.5px solid #38bdf8' : '1px solid var(--border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 5,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5, fontWeight: 800, color: 'var(--text-muted)' }}>
+                    <span>{m.round || `Lower Round · Match #${m.matchNumber || idx + 1}`}</span>
+                    <span className={`status-badge ${m.status}`}>{m.status.toUpperCase()}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: m.winner === m.teamA ? 800 : 600, color: m.winner === m.teamA ? 'var(--accent)' : 'var(--text-primary)' }}>
+                    <span>{m.teamA || 'TBD'}</span>
+                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{m.status !== 'scheduled' ? m.scoreA : ''}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: m.winner === m.teamB ? 800 : 600, color: m.winner === m.teamB ? 'var(--accent)' : 'var(--text-primary)' }}>
+                    <span>{m.teamB || 'TBD'}</span>
+                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>{m.status !== 'scheduled' ? m.scoreB : ''}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ── Match Play Sequence Guide (Match #1 -> Match #2 -> ...) ──────── */}
         {treeData.orderedMatches && treeData.orderedMatches.length > 0 && (
