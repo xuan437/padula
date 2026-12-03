@@ -1379,7 +1379,7 @@ export default function GuestPublicPage() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 900, color: 'var(--color-live)', letterSpacing: '0.06em' }}>
               <span className="live-dot" style={{ background: 'var(--color-live)' }} />
-              LIVE NOW ON COURT ({liveMatches.length})
+              LIVE ({liveMatches.length})
             </div>
             <button
               type="button"

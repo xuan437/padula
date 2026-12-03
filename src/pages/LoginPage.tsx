@@ -741,14 +741,15 @@ export default function LoginPage({ onBackToPublic, showDemoProp }: LoginPagePro
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        flexWrap: 'wrap',
                         gap: '8px',
                         background: 'rgba(15, 23, 42, 0.65)',
                         border: '1px solid rgba(255, 255, 255, 0.06)',
                         borderRadius: '6px',
-                        padding: '6px 10px',
+                        padding: '8px 10px',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: '1 1 190px', minWidth: 0, flexWrap: 'wrap' }}>
                         <span
                           style={{
                             fontSize: '9.5px',
@@ -769,10 +770,11 @@ export default function LoginPage({ onBackToPublic, showDemoProp }: LoginPagePro
                         <span
                           style={{
                             fontSize: '11px',
-                            color: 'rgba(255, 255, 255, 0.45)',
+                            color: 'rgba(255, 255, 255, 0.5)',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
                             whiteSpace: 'nowrap',
+                            maxWidth: '100%',
                           }}
                         >
                           · {demo.desc}
@@ -788,12 +790,13 @@ export default function LoginPage({ onBackToPublic, showDemoProp }: LoginPagePro
                           border: '1px solid rgba(255, 255, 255, 0.15)',
                           color: '#fff',
                           borderRadius: '4px',
-                          padding: '3px 8px',
+                          padding: '4px 9px',
                           fontSize: '11px',
                           fontWeight: 700,
                           cursor: 'pointer',
                           whiteSpace: 'nowrap',
                           flexShrink: 0,
+                          marginLeft: 'auto',
                         }}
                       >
                         Enter demo →
@@ -833,14 +836,15 @@ export default function LoginPage({ onBackToPublic, showDemoProp }: LoginPagePro
             style={{
               borderTop: '1px solid rgba(255, 255, 255, 0.07)',
               paddingTop: '10px',
+              paddingBottom: '68px',
               fontSize: '10.5px',
               color: 'rgba(255, 255, 255, 0.45)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '3px',
+              gap: '4px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
               <span>
                 Need help?{' '}
                 <a

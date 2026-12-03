@@ -538,7 +538,7 @@ export default function BracketPage() {
                 <BracketsIcon size={15} className="sync-deck-zap" color="var(--accent)" />
                 <span>Tournament Bracket Live Sync</span>
                 <span className={`sync-deck-badge ${liveMatchesCount > 0 ? 'badge-live' : 'badge-idle'}`}>
-                  {liveMatchesCount > 0 ? 'Live on Court' : 'Active'}
+                  {liveMatchesCount > 0 ? 'Live' : 'Active'}
                 </span>
               </div>
               <div className="sync-deck-subtitle">

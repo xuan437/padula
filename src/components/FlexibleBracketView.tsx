@@ -105,7 +105,7 @@ export default function FlexibleBracketView({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
             <FlameIcon size={16} color="#38bdf8" />
             <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#38bdf8' }}>
-              LIVE TV SCOREBOARD · {sportName}
+              LIVE · {sportName}
             </span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
