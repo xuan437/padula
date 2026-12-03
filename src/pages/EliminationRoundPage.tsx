@@ -169,6 +169,22 @@ export default function EliminationRoundPage() {
       .sort((a, b) => (a.matchNumber ?? 999) - (b.matchNumber ?? 999) || (a.roundNumber ?? 1) - (b.roundNumber ?? 1));
   }, [matches, selectedSportId, currentSportLower, matchingEvent]);
 
+  const visibleSportMatches = useMemo(() => {
+    if (isScorer && !canManage && currentUser) {
+      const uname = currentUser.name.trim().toLowerCase();
+      const isDemoScorerUser = uname === 'demo scorer' || uname === 'demo scorekeeper';
+      return sportMatches.filter(m => {
+        if (m.scorerId && m.scorerId === currentUser.id) return true;
+        const sk = (m.scorekeeper || '').trim().toLowerCase();
+        if (!sk) return false;
+        if (sk === uname) return true;
+        if (isDemoScorerUser && (sk === 'demo scorer' || sk === 'demo scorekeeper')) return true;
+        return false;
+      });
+    }
+    return sportMatches;
+  }, [sportMatches, isScorer, canManage, currentUser]);
+
   const standings = useMemo(
     () => computeStandings(selectedSportId),
     [selectedSportId, computeStandings, matches]
@@ -371,7 +387,7 @@ export default function EliminationRoundPage() {
           className={`btn btn-sm ${activeTab === 'matchups' ? 'btn-primary' : 'btn-ghost'}`}
           onClick={() => setActiveTab('matchups')}
         >
-          Games &amp; Winners ({sportMatches.length})
+          Games &amp; Winners ({visibleSportMatches.length})
         </button>
         <button
           type="button"
@@ -581,14 +597,16 @@ export default function EliminationRoundPage() {
             </div>
           )}
 
-          {sportMatches.length === 0 ? (
+          {visibleSportMatches.length === 0 ? (
             <div className="glass-card" style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
               <TrophyIcon size={36} color="var(--accent)" />
               <h3 style={{ margin: '10px 0 6px', color: 'var(--text-primary)' }}>No {currentSportName} Elimination Matches Yet</h3>
               <p style={{ fontSize: 13, maxWidth: 440, margin: '0 auto 14px' }}>
                 {canManage
                   ? 'Select participating teams and your preferred Game Style in the Setup tab to generate matchups.'
-                  : 'Waiting for the Sports Director or Coordinator to launch the Elimination Round.'}
+                  : isScorer
+                    ? `No ${currentSportName} Elimination Round matches are assigned to you yet.`
+                    : 'Waiting for the Sports Director or Coordinator to launch the Elimination Round.'}
               </p>
               {canManage && (
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setActiveTab('setup')}>
@@ -598,7 +616,7 @@ export default function EliminationRoundPage() {
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))', gap: 14 }}>
-              {sportMatches.map((m, idx) => {
+              {visibleSportMatches.map((m, idx) => {
                 const isLive = m.status === 'live';
                 const seriesLabel = `Best of ${m.bestOf || elimSettings.defaultBestOf}`;
                 return (

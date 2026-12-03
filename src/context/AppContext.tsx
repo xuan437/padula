@@ -2879,10 +2879,12 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     const newVenue = assignments.venue !== undefined ? assignments.venue : targetMatch.venue;
     const scheduledTime = targetMatch.scheduledTime;
 
-    // Enforce Director's "One Sport Per Scorer" rule
+    // Enforce Director's "One Sport Per Scorer" rule (except demo scorer accounts used for testing all sports)
     const currentSettings = getSettings();
-    if (currentSettings.security.oneSportPerScorer && assignments.scorekeeper && assignments.scorekeeper.trim()) {
-      const skName = assignments.scorekeeper.trim().toLowerCase();
+    const skNameLower = (assignments.scorekeeper || '').trim().toLowerCase();
+    const isDemoScorerTarget = skNameLower === 'demo scorer' || skNameLower === 'demo scorekeeper';
+    if (currentSettings.security.oneSportPerScorer && skNameLower && !isDemoScorerTarget) {
+      const skName = skNameLower;
       const otherSportMatch = matches.find(
         m => m.id !== matchId &&
           m.sport !== targetMatch.sport &&

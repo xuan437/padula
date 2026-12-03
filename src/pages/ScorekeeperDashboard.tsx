@@ -568,28 +568,23 @@ function GiveFoulPopup({
         </div>
 
         <div style={{ padding: '16px 18px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {/* Team Switcher */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-            {(['A', 'B'] as const).map(side => {
-              const name = side === 'A' ? match.teamA : match.teamB;
-              const roster = side === 'A' ? rosterA : rosterB;
-              const active = selectedSide === side;
-              return (
-                <button
-                  key={side}
-                  type="button"
-                  className={`btn btn-sm ${active ? 'btn-primary' : 'btn-outline'}`}
-                  onClick={() => {
-                    setSelectedSide(side);
-                    setSelectedPlayerId('');
-                  }}
-                  style={{ justifyContent: 'space-between', fontWeight: 700 }}
-                >
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
-                  <span style={{ fontSize: '10.5px', opacity: 0.85 }}>({roster.length})</span>
-                </button>
-              );
-            })}
+          {/* Team Dropdown */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Select Team
+            </span>
+            <select
+              className="form-input"
+              value={selectedSide}
+              onChange={e => {
+                setSelectedSide(e.target.value as 'A' | 'B');
+                setSelectedPlayerId('');
+              }}
+              style={{ fontSize: '13px', fontWeight: 700, padding: '9px 10px' }}
+            >
+              <option value="A">{match.teamA} ({rosterA.length} player{rosterA.length === 1 ? '' : 's'})</option>
+              <option value="B">{match.teamB} ({rosterB.length} player{rosterB.length === 1 ? '' : 's'})</option>
+            </select>
           </div>
 
           {/* Player Dropdown */}
@@ -647,47 +642,23 @@ function GiveFoulPopup({
             )}
           </div>
 
-          {/* Foul Type Selector */}
+          {/* Foul Type Dropdown */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Select Foul Type
             </span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '6px' }}>
-              {foulRules.types.map(ft => {
-                const active = selectedFoulType === ft.id;
-                return (
-                  <button
-                    key={ft.id}
-                    type="button"
-                    onClick={() => setSelectedFoulType(ft.id)}
-                    style={{
-                      padding: '8px 10px',
-                      borderRadius: '8px',
-                      fontSize: '11.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      background: active
-                        ? ft.severity === 'severe'
-                          ? 'rgba(239, 68, 68, 0.16)'
-                          : 'var(--accent-light)'
-                        : 'var(--bg-elevated)',
-                      border: active
-                        ? ft.severity === 'severe'
-                          ? '1.5px solid #ef4444'
-                          : '1.5px solid var(--accent)'
-                        : '1px solid var(--border)',
-                      color: active
-                        ? ft.severity === 'severe'
-                          ? '#ef4444'
-                          : 'var(--accent)'
-                        : 'var(--text-primary)',
-                    }}
-                  >
-                    {ft.label}
-                  </button>
-                );
-              })}
-            </div>
+            <select
+              className="form-input"
+              value={selectedFoulType}
+              onChange={e => setSelectedFoulType(e.target.value)}
+              style={{ fontSize: '13px', fontWeight: 600, padding: '9px 10px' }}
+            >
+              {foulRules.types.map(ft => (
+                <option key={ft.id} value={ft.id}>
+                  {ft.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           {feedback && (
@@ -1342,14 +1313,27 @@ function MatchPlayerLineupAndFoulsPanel({
                 />
               )}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px' }}>
-                <input
-                  type="text"
+                <select
                   className="form-input"
-                  placeholder="Position"
                   value={quickPosition}
                   onChange={e => setQuickPosition(e.target.value)}
-                  style={{ fontSize: '12px', padding: '6px 10px' }}
-                />
+                  style={{ fontSize: '12px', padding: '6px 8px' }}
+                >
+                  <option value="">Position (Athlete)</option>
+                  <option value="Guard">Guard</option>
+                  <option value="Forward">Forward</option>
+                  <option value="Center">Center</option>
+                  <option value="Setter">Setter</option>
+                  <option value="Spiker">Spiker</option>
+                  <option value="Libero">Libero</option>
+                  <option value="Striker">Striker</option>
+                  <option value="Midfielder">Midfielder</option>
+                  <option value="Defender">Defender</option>
+                  <option value="Goalkeeper">Goalkeeper</option>
+                  <option value="Singles">Singles</option>
+                  <option value="Doubles">Doubles</option>
+                  <option value="Varsity Athlete">Varsity Athlete</option>
+                </select>
                 <select
                   className="form-input"
                   value={quickStatus}
@@ -2239,14 +2223,22 @@ export default function ScorekeeperDashboard() {
     const isAssignedToCurrentUser = (m: Match) => {
       if (!currentUser) return false;
       if (m.scorerId && m.scorerId === currentUser.id) return true;
-      if (m.scorekeeper && m.scorekeeper.trim().toLowerCase() === currentUser.name.trim().toLowerCase()) return true;
+      const sk = (m.scorekeeper || '').trim().toLowerCase();
+      const uname = (currentUser.name || '').trim().toLowerCase();
+      if (!sk || !uname) return false;
+      if (sk === uname) return true;
+      const isDemoScorerUser = uname === 'demo scorer' || uname === 'demo scorekeeper';
+      const isDemoAssigned = sk === 'demo scorer' || sk === 'demo scorekeeper';
+      if (isDemoScorerUser && isDemoAssigned) return true;
       return false;
     };
 
     const base =
-      settings.security.oneSportPerScorer && currentUser?.role === 'scorer' && assignedScorerSport
-        ? matches.filter(m => matchesSport(m.sport, assignedScorerSport) || isAssignedToCurrentUser(m))
-        : matches;
+      currentUser?.role === 'scorer'
+        ? matches.filter(m => isAssignedToCurrentUser(m))
+        : settings.security.oneSportPerScorer && assignedScorerSport
+          ? matches.filter(m => matchesSport(m.sport, assignedScorerSport) || isAssignedToCurrentUser(m))
+          : matches;
 
     return base.filter(m => {
       if (m.isBye) return false;
@@ -2381,91 +2373,84 @@ export default function ScorekeeperDashboard() {
           <div className="brand-pill-tag">Official Scorekeeper Desk</div>
           <h1 className="page-title">Scorer Desk</h1>
           <p className="page-desc">
-            {`Live match scoring, period updates, and bracket progression for Official Scorekeeper ${currentUser?.name || 'Demo Scorekeeper'} — authorized to score every available match.`}
+            {currentUser?.role === 'scorer'
+              ? `Live match scoring, period updates, and bracket progression for Official Scorekeeper ${currentUser.name} — showing your assigned matches.`
+              : `Live match scoring, period updates, and bracket progression for ${currentUser?.name || 'Operations Team'} — viewing all scheduled and live matches.`}
           </p>
         </div>
       </div>
 
-      {/* ── Sport Filter Pills ── */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: '0.06em',
-          color: 'var(--text-muted)',
-          textTransform: 'uppercase',
-          marginRight: 2,
-          userSelect: 'none',
-        }}>
-          FILTER SPORT:
-        </span>
-        <button
-          type="button"
-          className={`btn btn-sm ${selectedSportFilter === 'all' ? 'btn-primary' : 'btn-ghost'}`}
-          onClick={() => setSelectedSportFilter('all')}
-          style={{ borderRadius: 8, height: 34, padding: '6px 14px', fontWeight: selectedSportFilter === 'all' ? 700 : 600 }}
-        >
-          All Sports ({visibleMatches.length})
-        </button>
-        {SPORTS_CATALOG.map(s => {
-          const count = visibleMatches.filter(m => matchesSport(m.sport, s.id)).length;
-          if (count === 0 && !canAssign) return null;
-          const isSelected = selectedSportFilter === s.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => setSelectedSportFilter(s.id)}
-              style={{
-                borderRadius: 8,
-                height: 34,
-                padding: '6px 14px',
-                fontWeight: isSelected ? 700 : 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-                {s.icon(isSelected ? '#ffffff' : 'var(--text-secondary)', 14)}
-              </span>
-              <span>{s.name} ({count})</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── Game Style / Stage Filter Pills ── */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: '0.06em',
-          color: 'var(--text-muted)',
-          textTransform: 'uppercase',
-          marginRight: 2,
-          userSelect: 'none',
-        }}>
-          GAME STYLE:
-        </span>
-        {(
-          [
-            { id: 'all', label: 'All Matchups' },
-            { id: 'elimination', label: 'Elimination Round' },
-            { id: 'group', label: 'Round Robin / Points' },
-          ] as const
-        ).map(st => (
-          <button
-            key={st.id}
-            type="button"
-            className={`btn btn-sm ${selectedStageFilter === st.id ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => setSelectedStageFilter(st.id)}
-            style={{ borderRadius: 8, height: 32, padding: '4px 12px', fontSize: 12, fontWeight: selectedStageFilter === st.id ? 700 : 600 }}
+      {/* ── Sport & Game Style Filter Dropdowns ── */}
+      <div
+        className="glass-card"
+        style={{
+          padding: '12px 16px',
+          display: 'flex',
+          gap: '14px',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 240px', minWidth: 0 }}>
+          <label
+            htmlFor="scorer-sport-filter"
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '0.06em',
+              color: 'var(--text-muted)',
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
           >
-            {st.label}
-          </button>
-        ))}
+            Filter Sport:
+          </label>
+          <select
+            id="scorer-sport-filter"
+            className="form-input"
+            value={selectedSportFilter}
+            onChange={e => setSelectedSportFilter(e.target.value)}
+            style={{ fontSize: 13, fontWeight: 700, padding: '7px 10px', flex: 1, minWidth: 0 }}
+          >
+            <option value="all">All Sports ({visibleMatches.length})</option>
+            {SPORTS_CATALOG.map(s => {
+              const count = visibleMatches.filter(m => matchesSport(m.sport, s.id)).length;
+              if (count === 0 && !canAssign) return null;
+              return (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({count})
+                </option>
+              );
+            })}
+          </select>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 220px', minWidth: 0 }}>
+          <label
+            htmlFor="scorer-stage-filter"
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '0.06em',
+              color: 'var(--text-muted)',
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Game Style:
+          </label>
+          <select
+            id="scorer-stage-filter"
+            className="form-input"
+            value={selectedStageFilter}
+            onChange={e => setSelectedStageFilter(e.target.value as 'all' | 'elimination' | 'group')}
+            style={{ fontSize: 13, fontWeight: 700, padding: '7px 10px', flex: 1, minWidth: 0 }}
+          >
+            <option value="all">All Matchups</option>
+            <option value="elimination">Elimination Round</option>
+            <option value="group">Round Robin / Points</option>
+          </select>
+        </div>
       </div>
 
       {/* ── Active / Live Matches (Categorized Per Game) ── */}

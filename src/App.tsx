@@ -88,13 +88,16 @@ function AppContent() {
           currentUser.id?.startsWith('mock-') ||
           currentUser.id?.startsWith('demo-')
       );
-      const rolePerms = settings?.security?.permissionsMatrix?.[currentUser.role];
-      if (currentUser.role === 'scorer' && !isDemoUser) {
-        const adminViews = ['admin', 'event-setup', 'setup-wizard', 'officials', 'registration', 'teams', 'analytics', 'audit', 'announcements', 'archive', 'access-requests'];
-        if (adminViews.includes(activeView)) {
+      if (currentUser.role === 'scorer') {
+        if (activeView === 'settings') {
           setActiveView('scorekeeper');
-        } else if (activeView === 'settings' && !rolePerms?.canAccessSettings) {
-          setActiveView('scorekeeper');
+          return;
+        }
+        if (!isDemoUser) {
+          const adminViews = ['admin', 'event-setup', 'setup-wizard', 'officials', 'registration', 'teams', 'analytics', 'audit', 'announcements', 'archive', 'access-requests'];
+          if (adminViews.includes(activeView)) {
+            setActiveView('scorekeeper');
+          }
         }
       }
     } else {

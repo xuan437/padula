@@ -60,7 +60,13 @@ export default function ScorekeeperAssignmentsPage() {
     return list;
   }, [officials, registeredUsers]);
 
-  const filteredMatches = useMemo(() => {
+  const isEliminationMatch = (m: typeof matches[number]) =>
+    m.stage === 'elimination' ||
+    m.format === 'single_elimination' ||
+    m.format === 'double_elimination' ||
+    (!m.stage && m.format !== 'round_robin' && m.format !== 'point_system' && m.format !== 'group_stage' && m.format !== 'swiss' && m.format !== 'ladder');
+
+  const baseFilteredMatches = useMemo(() => {
     return matches.filter(m => {
       if (matchSportFilter && matchSportFilter.toLowerCase() !== 'all') {
         const matchSport = m.sport?.toLowerCase();
@@ -71,11 +77,130 @@ export default function ScorekeeperAssignmentsPage() {
       }
       if (statusFilter === 'assigned' && !m.scorekeeper) return false;
       if (statusFilter === 'unassigned' && m.scorekeeper) return false;
-      if (stageFilter === 'elimination' && m.stage !== 'elimination' && m.format !== 'single_elimination' && m.format !== 'double_elimination') return false;
-      if (stageFilter === 'group' && m.stage !== 'group' && m.format !== 'round_robin' && m.format !== 'point_system') return false;
       return true;
     });
-  }, [matches, matchSportFilter, statusFilter, stageFilter]);
+  }, [matches, matchSportFilter, statusFilter]);
+
+  const baseElimCount = useMemo(
+    () => baseFilteredMatches.filter(isEliminationMatch).length,
+    [baseFilteredMatches]
+  );
+  const baseOfficialCount = useMemo(
+    () => baseFilteredMatches.filter(m => !isEliminationMatch(m)).length,
+    [baseFilteredMatches]
+  );
+
+  const filteredMatches = useMemo(() => {
+    return baseFilteredMatches.filter(m => {
+      if (stageFilter === 'elimination' && !isEliminationMatch(m)) return false;
+      if (stageFilter === 'group' && isEliminationMatch(m)) return false;
+      return true;
+    });
+  }, [baseFilteredMatches, stageFilter]);
+
+  const eliminationMatches = useMemo(
+    () => filteredMatches.filter(isEliminationMatch),
+    [filteredMatches]
+  );
+  const groupMatches = useMemo(
+    () => filteredMatches.filter(m => !isEliminationMatch(m)),
+    [filteredMatches]
+  );
+
+  const renderMatchAssignmentCard = (m: typeof matches[number], idx: number) => {
+    const isLower = m.bracketSide === 'losers' || /\blosers?\b/i.test(m.round || '');
+    const isGF = m.bracketSide === 'grand_final' || Boolean(m.isBracketReset) || /grand\s*final|bracket\s*reset/i.test(m.round || '');
+    const isUpper = !isLower && !isGF && (m.bracketSide === 'winners' || /\bwinners?\b/i.test(m.round || ''));
+    const sideLabel = isGF ? 'Grand Final' : isLower ? 'Lower Bracket' : isUpper ? 'Upper Bracket' : null;
+
+    return (
+      <div
+        key={m.id}
+        className="glass-card"
+        style={{
+          padding: '16px',
+          background: 'var(--bg-elevated)',
+          border: m.scorekeeper ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+            {getSportIcon(m.sport, 13, 'var(--accent)')}
+            <span>{getSportName(m.sport)} · Match #{m.matchNumber || idx + 1}</span>
+            {sideLabel && (
+              <span
+                style={{
+                  fontSize: 9.5,
+                  fontWeight: 800,
+                  padding: '1px 6px',
+                  borderRadius: 999,
+                  background: isGF ? 'rgba(245, 158, 11, 0.16)' : isLower ? 'rgba(148, 163, 184, 0.16)' : 'var(--accent-light)',
+                  color: isGF ? '#f59e0b' : isLower ? 'var(--text-secondary)' : 'var(--accent)',
+                  border: isGF ? '1px solid rgba(245, 158, 11, 0.35)' : isLower ? '1px solid var(--border)' : '1px solid var(--accent-border)',
+                }}
+              >
+                {sideLabel}
+              </span>
+            )}
+          </span>
+          <span className={`status-badge ${m.status}`}>{m.status.toUpperCase()}</span>
+        </div>
+
+        <div style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-primary)' }}>
+          {m.teamA || 'TBD'} <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>vs</span> {m.teamB || 'TBD'}
+        </div>
+
+        {m.round && (
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>
+            {m.round}
+          </div>
+        )}
+
+        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <MapPinIcon size={11} /> {m.venue || 'Main Arena'}
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <CalendarIcon size={11} /> {m.scheduledTime ? new Date(m.scheduledTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'TBA'}
+          </span>
+        </div>
+
+        <div style={{ marginTop: 4 }}>
+          <label style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+            <span>OFFICIAL SCOREKEEPER</span>
+            <span style={{ color: m.scorekeeper ? '#10b981' : '#f59e0b' }}>
+              {m.scorekeeper ? 'Assigned ✓' : 'Unassigned'}
+            </span>
+          </label>
+          <select
+            className="form-input"
+            value={m.scorekeeper || ''}
+            onChange={e => {
+              const nextVal = e.target.value;
+              if (nextVal === (m.scorekeeper || '')) return;
+              setPendingAssignment({
+                matchId: m.id,
+                matchLabel: `${m.teamA} vs ${m.teamB}`,
+                value: nextVal,
+                previousValue: m.scorekeeper || '',
+              });
+            }}
+            style={{ width: '100%', padding: '8px 10px', fontSize: 12.5, fontWeight: 600 }}
+          >
+            <option value="">Select Scorekeeper…</option>
+            {scorekeepersList.map(s => (
+              <option key={s.id} value={s.name}>
+                {s.name} ({s.sport})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    );
+  };
 
   const assignedCount = matches.filter(m => Boolean(m.scorekeeper)).length;
   const unassignedCount = matches.filter(m => !m.scorekeeper).length;
@@ -152,28 +277,29 @@ export default function ScorekeeperAssignmentsPage() {
           <h2 className="section-title" style={{ margin: 0, fontSize: '18px' }}>
             <ClipboardIcon size={20} color="#10b981" /> Assign Scorekeeper Per Match ({filteredMatches.length})
           </h2>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {(['all', 'elimination', 'group'] as const).map(st => (
-              <button
-                key={st}
-                type="button"
-                className={`btn btn-sm ${stageFilter === st ? 'btn-primary' : 'btn-ghost'}`}
-                onClick={() => setStageFilter(st)}
-              >
-                {st === 'all' ? 'All Rounds' : st === 'elimination' ? 'Elimination Round' : 'Group / Round Robin'}
-              </button>
-            ))}
-            {(['all', 'unassigned', 'assigned'] as const).map(st => (
-              <button
-                key={st}
-                type="button"
-                className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-ghost'}`}
-                onClick={() => setStatusFilter(st)}
-                style={{ textTransform: 'capitalize' }}
-              >
-                {st}
-              </button>
-            ))}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <select
+              className="form-input"
+              aria-label="Filter by match category"
+              value={stageFilter}
+              onChange={e => setStageFilter(e.target.value as 'all' | 'elimination' | 'group')}
+              style={{ fontSize: 12.5, fontWeight: 700, padding: '6px 10px' }}
+            >
+              <option value="all">All Matches ({baseFilteredMatches.length})</option>
+              <option value="group">Official Matches ({baseOfficialCount})</option>
+              <option value="elimination">Elimination Matches ({baseElimCount})</option>
+            </select>
+            <select
+              className="form-input"
+              aria-label="Filter by assignment status"
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value as 'all' | 'assigned' | 'unassigned')}
+              style={{ fontSize: 12.5, fontWeight: 700, padding: '6px 10px' }}
+            >
+              <option value="all">All Statuses</option>
+              <option value="unassigned">Unassigned Only</option>
+              <option value="assigned">Assigned Only</option>
+            </select>
           </div>
         </div>
 
@@ -184,73 +310,42 @@ export default function ScorekeeperAssignmentsPage() {
             No matches match the current filter.
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: '14px' }}>
-            {filteredMatches.map((m, idx) => (
-              <div
-                key={m.id}
-                className="glass-card"
-                style={{
-                  padding: '16px',
-                  background: 'var(--bg-elevated)',
-                  border: m.scorekeeper ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    {getSportIcon(m.sport, 13, 'var(--accent)')}
-                    <span>{getSportName(m.sport)} · Match #{m.matchNumber || idx + 1}</span>
-                  </span>
-                  <span className={`status-badge ${m.status}`}>{m.status.toUpperCase()}</span>
-                </div>
-
-                <div style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-primary)' }}>
-                  {m.teamA || 'TBD'} <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>vs</span> {m.teamB || 'TBD'}
-                </div>
-
-                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <MapPinIcon size={11} /> {m.venue || 'Main Arena'}
-                  </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <CalendarIcon size={11} /> {m.scheduledTime ? new Date(m.scheduledTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'TBA'}
-                  </span>
-                </div>
-
-                <div style={{ marginTop: 4 }}>
-                  <label style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span>OFFICIAL SCOREKEEPER</span>
-                    <span style={{ color: m.scorekeeper ? '#10b981' : '#f59e0b' }}>
-                      {m.scorekeeper ? 'Assigned ✓' : 'Unassigned'}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+            {eliminationMatches.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent)', background: 'var(--accent-light)', border: '1px solid var(--accent-border)', padding: '3px 10px', borderRadius: 999 }}>
+                      Elimination Matches
                     </span>
-                  </label>
-                  <select
-                    className="form-input"
-                    value={m.scorekeeper || ''}
-                    onChange={e => {
-                      const nextVal = e.target.value;
-                      if (nextVal === (m.scorekeeper || '')) return;
-                      setPendingAssignment({
-                        matchId: m.id,
-                        matchLabel: `${m.teamA} vs ${m.teamB}`,
-                        value: nextVal,
-                        previousValue: m.scorekeeper || '',
-                      });
-                    }}
-                    style={{ width: '100%', padding: '8px 10px', fontSize: 12.5, fontWeight: 600 }}
-                  >
-                    <option value="">Select Scorekeeper…</option>
-                    {scorekeepersList.map(s => (
-                      <option key={s.id} value={s.name}>
-                        {s.name} ({s.sport})
-                      </option>
-                    ))}
-                  </select>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
+                      {eliminationMatches.length} match{eliminationMatches.length === 1 ? '' : 'es'}
+                    </span>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: '14px' }}>
+                  {eliminationMatches.map((m, idx) => renderMatchAssignmentCard(m, idx))}
                 </div>
               </div>
-            ))}
+            )}
+
+            {groupMatches.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-secondary)', background: 'var(--bg-elevated)', border: '1px solid var(--border)', padding: '3px 10px', borderRadius: 999 }}>
+                      Official Matches (Group / Round Robin)
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
+                      {groupMatches.length} match{groupMatches.length === 1 ? '' : 'es'}
+                    </span>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: '14px' }}>
+                  {groupMatches.map((m, idx) => renderMatchAssignmentCard(m, idx))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
