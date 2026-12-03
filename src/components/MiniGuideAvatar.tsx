@@ -171,10 +171,10 @@ const GUIDE_TOPICS: GuideTopic[] = [
         textMatches: ['Scorer Desk'],
       },
       {
-        title: '2. Select Active Match & Update Scores',
-        instruction: 'Pick a live or scheduled match, use the quick +1 / +2 / +3 score buttons and period controls, then click Finalize when the game ends.',
+        title: '2. Filter & Score Assigned Matches',
+        instruction: 'Use the Filter Sport and Game Style dropdowns to filter your assigned matches, use +1 / +2 / +3 and Next Period to update scores, and click "Give Foul" to record player fouls in a popup.',
         view: 'scorekeeper',
-        textMatches: ['Live', 'Scheduled', 'Finalize'],
+        textMatches: ['Filter Sport', 'Give Foul', 'Finalize'],
       },
     ],
   },
@@ -194,10 +194,33 @@ const GUIDE_TOPICS: GuideTopic[] = [
         textMatches: ['Brackets & Standings', 'Brackets'],
       },
       {
-        title: '2. Filter by Sport & Inspect Bracket',
-        instruction: 'Choose a sport pill at the top to view its bracket tree and current round progression.',
+        title: '2. Filter by Sport & Team & Inspect Bracket',
+        instruction: 'Choose a sport and team filter at the top to view Upper Bracket, Lower Bracket, Grand Final, and Champion slots.',
         view: 'bracket',
-        textMatches: ['Basketball', 'Volleyball', 'Single Elimination', 'Round Robin'],
+        textMatches: ['Basketball', 'Volleyball', 'Upper Bracket', 'Lower Bracket'],
+      },
+    ],
+  },
+  {
+    id: 'assign-scorekeepers',
+    question: 'How do I assign scorekeepers to Official and Elimination matches?',
+    keywords: ['assign', 'scorekeeper', 'scorer', 'elimination', 'official', 'matches'],
+    roles: ['director', 'coordinator'],
+    summary: 'Open Scorekeeper Assignments to filter between Official Matches and Elimination Matches, then pick a certified scorekeeper from each match dropdown.',
+    targetView: 'scorekeeper-assignments',
+    targetLabel: 'Open Scorekeeper Assignments',
+    steps: [
+      {
+        title: '1. Filter Official vs Elimination Matches',
+        instruction: 'Use the Match Category dropdown to switch between All Matches, Official Matches, and Elimination Matches.',
+        view: 'scorekeeper-assignments',
+        textMatches: ['All Matches', 'Official Matches', 'Elimination Matches'],
+      },
+      {
+        title: '2. Assign Official Scorekeeper',
+        instruction: 'Select a scorekeeper from the match card dropdown (or in the Elimination Round tab) so the match appears on their Scorer Desk.',
+        view: 'scorekeeper-assignments',
+        textMatches: ['OFFICIAL SCOREKEEPER', 'Select Scorekeeper'],
       },
     ],
   },
@@ -588,6 +611,8 @@ const VIEW_LABELS: Record<string, string> = {
   registration: 'Registration Portal',
   bracket: 'Brackets & Standings',
   schedule: 'Match Schedule & Results',
+  'scorekeeper-assignments': 'Scorekeeper Assignments',
+  'elimination-round': 'Elimination Round',
   scorekeeper: 'Court-Side Scorer Desk',
   'scorer-dashboard': 'My Assigned Matches',
   live: 'Live Arena Scoreboard',
@@ -609,6 +634,102 @@ export default function MiniGuideAvatar() {
   const [query, setQuery] = useState('');
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [dismissedBubble, setDismissedBubble] = useState(false);
+
+  // Draggable position state (persisted in localStorage, null = default bottom-right)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const raw = localStorage.getItem('padula_coach_pos');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null;
+  });
+  const [isDragging, setIsDragging] = useState(false);
+  const launcherRef = useRef<HTMLDivElement | null>(null);
+  const justDraggedRef = useRef(false);
+
+  useEffect(() => {
+    const clampToViewport = () => {
+      setPos(prev => {
+        if (!prev || typeof window === 'undefined') return prev;
+        const elW = launcherRef.current?.offsetWidth || 64;
+        const elH = launcherRef.current?.offsetHeight || 54;
+        const maxX = Math.max(8, window.innerWidth - elW - 8);
+        const maxY = Math.max(8, window.innerHeight - elH - 8);
+        const nx = Math.min(Math.max(8, prev.x), maxX);
+        const ny = Math.min(Math.max(8, prev.y), maxY);
+        return nx === prev.x && ny === prev.y ? prev : { x: nx, y: ny };
+      });
+    };
+    clampToViewport();
+    window.addEventListener('resize', clampToViewport);
+    return () => window.removeEventListener('resize', clampToViewport);
+  }, []);
+
+  const handleLauncherPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const el = launcherRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = rect.left;
+    const origY = rect.top;
+    let moved = false;
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 5) {
+        moved = true;
+        setIsDragging(true);
+      }
+      if (moved) {
+        const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+        const nx = Math.min(Math.max(8, origX + dx), maxX);
+        const ny = Math.min(Math.max(8, origY + dy), maxY);
+        setPos({ x: nx, y: ny });
+      }
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      if (moved) {
+        setIsDragging(false);
+        justDraggedRef.current = true;
+        setTimeout(() => {
+          justDraggedRef.current = false;
+        }, 60);
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+        const finalPos = {
+          x: Math.min(Math.max(8, origX + dx), maxX),
+          y: Math.min(Math.max(8, origY + dy), maxY),
+        };
+        setPos(finalPos);
+        try {
+          localStorage.setItem('padula_coach_pos', JSON.stringify(finalPos));
+        } catch {
+          // ignore storage errors
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
 
   // Active interactive pointing tour state
   const [activeSteps, setActiveSteps] = useState<GuidePointerStep[]>([]);
@@ -881,14 +1002,37 @@ export default function MiniGuideAvatar() {
       )}
 
       {/* ── Expanded Assistant Panel ── */}
-      {isOpen && (
+      {isOpen && (() => {
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const panelW = Math.min(370, vw - 24);
+        const panelMaxH = Math.min(540, vh - 110);
+        let panelStyle: React.CSSProperties = {
+          position: 'fixed',
+          bottom: '78px',
+          right: '16px',
+          width: `${panelW}px`,
+          maxHeight: `${panelMaxH}px`,
+        };
+        if (pos) {
+          const launcherH = launcherRef.current?.offsetHeight || 50;
+          const launcherW = launcherRef.current?.offsetWidth || 50;
+          const openAbove = pos.y > vh / 2;
+          const left = Math.min(Math.max(12, pos.x + launcherW - panelW), vw - panelW - 12);
+          panelStyle = {
+            position: 'fixed',
+            left: `${left}px`,
+            ...(openAbove
+              ? { bottom: `${Math.max(12, vh - pos.y + 10)}px` }
+              : { top: `${Math.min(vh - 120, pos.y + launcherH + 10)}px` }),
+            width: `${panelW}px`,
+            maxHeight: `${panelMaxH}px`,
+          };
+        }
+        return (
         <div
           style={{
-            position: 'fixed',
-            bottom: '78px',
-            right: '16px',
-            width: 'min(370px, calc(100vw - 24px))',
-            maxHeight: 'min(540px, calc(100vh - 110px))',
+            ...panelStyle,
             background: 'var(--bg-surface)',
             border: '1px solid var(--border)',
             borderRadius: '14px',
@@ -1083,19 +1227,24 @@ export default function MiniGuideAvatar() {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
-      {/* ── Floating Bottom-Right Mini Avatar Launcher ── */}
+      {/* ── Floating Draggable Mini Avatar Launcher ── */}
       <div
+        ref={launcherRef}
+        onPointerDown={handleLauncherPointerDown}
         className="mini-guide-launcher"
         style={{
           position: 'fixed',
-          bottom: '18px',
-          right: '16px',
+          ...(pos ? { left: `${pos.x}px`, top: `${pos.y}px` } : { bottom: '18px', right: '16px' }),
           zIndex: 10049,
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
+          touchAction: 'none',
+          cursor: isDragging ? 'grabbing' : 'grab',
+          userSelect: 'none',
         }}
       >
         {!isOpen && !activeStep && !dismissedBubble && (
@@ -1116,14 +1265,20 @@ export default function MiniGuideAvatar() {
           >
             <button
               type="button"
-              onClick={() => setIsOpen(true)}
-              style={{ cursor: 'pointer', color: 'var(--text-primary)', fontWeight: 700, fontSize: '11.5px' }}
+              onClick={() => {
+                if (justDraggedRef.current) return;
+                setIsOpen(true);
+              }}
+              style={{ cursor: isDragging ? 'grabbing' : 'pointer', color: 'var(--text-primary)', fontWeight: 700, fontSize: '11.5px' }}
             >
               Lost? Ask Coach Padula
             </button>
             <button
               type="button"
-              onClick={() => setDismissedBubble(true)}
+              onClick={() => {
+                if (justDraggedRef.current) return;
+                setDismissedBubble(true);
+              }}
               title="Hide label"
               style={{ color: 'var(--text-muted)', cursor: 'pointer', display: 'inline-flex', padding: '1px' }}
             >
@@ -1135,12 +1290,13 @@ export default function MiniGuideAvatar() {
         <button
           type="button"
           onClick={() => {
+            if (justDraggedRef.current) return;
             if (activeStep) {
               stopPointerTour();
             }
             setIsOpen(prev => !prev);
           }}
-          title="Ask Coach Padula — Interactive Guide & Pointer"
+          title="Ask Coach Padula — Drag to move, click to open guide"
           aria-label="Open Coach Padula Guide"
           style={{
             width: '50px',
@@ -1152,9 +1308,9 @@ export default function MiniGuideAvatar() {
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            cursor: 'pointer',
+            cursor: isDragging ? 'grabbing' : 'grab',
             padding: 0,
-            transition: 'transform 0.15s ease',
+            transition: isDragging ? 'none' : 'transform 0.15s ease',
           }}
         >
           <CoachAvatarSvg size={42} pointing={Boolean(activeStep)} />
