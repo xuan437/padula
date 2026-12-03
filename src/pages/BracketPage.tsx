@@ -37,6 +37,16 @@ function ConflictWarning({ warning }: { warning: string }) {
   );
 }
 
+const getDeptAccent = (name?: string): string => {
+  const u = (name || '').trim().toUpperCase();
+  if (u === 'BAA') return '#eab308';
+  if (u === 'CSE') return '#a855f7';
+  if (u === 'HTM') return '#38bdf8';
+  if (u === 'DPD') return '#10b981';
+  if (u === 'SHS') return '#0ea5e9';
+  return 'var(--accent)';
+};
+
 function BracketMatchCard({ match, matchNum, isNextUp, onAssignVenue, venues, onOpenScoringDesk }: {
   match: BracketMatch;
   matchNum: number;
@@ -48,6 +58,89 @@ function BracketMatchCard({ match, matchNum, isNextUp, onAssignVenue, venues, on
   const isFinished = match.status === 'finished';
   const isLive = match.status === 'live';
   const isTBD = isPlaceholder(match.teamA) || isPlaceholder(match.teamB);
+
+  const renderTeamSlot = (rawName: string | undefined, score: number) => {
+    const cleanName = rawName && !isPlaceholder(rawName) ? rawName.trim() : '';
+    const hasTeam = Boolean(cleanName);
+    const isWinner = Boolean(isFinished && hasTeam && match.winner === cleanName);
+    const accent = hasTeam ? getDeptAccent(cleanName) : 'var(--border)';
+    const showScore = hasTeam && (isLive || isFinished);
+
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          height: '30px',
+          padding: '0 6px 0 4px',
+          borderRadius: '6px',
+          background: isWinner
+            ? 'var(--accent-light)'
+            : hasTeam
+              ? 'var(--bg-elevated)'
+              : 'var(--bg-surface)',
+          border: isWinner
+            ? '1.8px solid var(--accent)'
+            : isLive && hasTeam
+              ? '1.2px solid #38bdf8'
+              : '1px solid var(--border)',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0, flex: 1 }}>
+          {hasTeam && (
+            <span
+              style={{
+                width: '3.5px',
+                height: '20px',
+                borderRadius: '2px',
+                background: accent,
+                flexShrink: 0,
+              }}
+            />
+          )}
+          <span
+            style={{
+              fontSize: '11.5px',
+              fontWeight: isWinner ? 800 : hasTeam ? 700 : 600,
+              color: isWinner ? 'var(--accent)' : hasTeam ? 'var(--text-primary)' : 'var(--text-muted)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {hasTeam ? cleanName : 'TBD'}
+          </span>
+        </div>
+
+        {showScore && (
+          <span
+            style={{
+              minWidth: '24px',
+              height: '20px',
+              padding: '0 6px',
+              borderRadius: '4px',
+              background: isWinner ? 'var(--accent)' : 'var(--bg-surface)',
+              color: isWinner ? '#ffffff' : 'var(--text-primary)',
+              fontSize: '11px',
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontVariantNumeric: 'tabular-nums',
+              flexShrink: 0,
+            }}
+          >
+            {score}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const forkColor = isLive ? '#38bdf8' : isFinished ? 'var(--accent)' : 'var(--border-hover)';
 
   return (
     <div
@@ -62,7 +155,7 @@ function BracketMatchCard({ match, matchNum, isNextUp, onAssignVenue, venues, on
             : undefined,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', gap: '6px', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '6px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           <span style={{
             fontSize: '10.5px',
@@ -107,29 +200,42 @@ function BracketMatchCard({ match, matchNum, isNextUp, onAssignVenue, venues, on
         </span>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-elevated)', padding: '10px 12px', borderRadius: '8px' }}>
-        <div style={{ flex: 1 }}>
-          <div style={{
-            fontWeight: match.winner === match.teamA ? 700 : 500,
-            fontSize: '13px',
-            color: match.winner === match.teamA ? 'var(--accent)' : 'inherit',
-          }}>
-            {match.teamA || 'TBD'}
-          </div>
+      {/* Badminton-style stacked team slots with bracket fork & G# badge */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0 }}>
+          {renderTeamSlot(match.teamA, match.scoreA)}
+          {renderTeamSlot(match.teamB, match.scoreB)}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '15px', color: 'var(--text-primary)' }}>
-          <span>{match.scoreA}</span>
-          <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>–</span>
-          <span>{match.scoreB}</span>
-        </div>
-        <div style={{ flex: 1, textAlign: 'right' }}>
-          <div style={{
-            fontWeight: match.winner === match.teamB ? 700 : 500,
-            fontSize: '13px',
-            color: match.winner === match.teamB ? 'var(--accent)' : 'inherit',
-          }}>
-            {match.teamB || 'TBD'}
-          </div>
+        <div style={{ position: 'relative', width: '42px', height: '42px', flexShrink: 0 }}>
+          <svg width="42" height="42" viewBox="0 0 42 42" style={{ display: 'block' }}>
+            <path
+              d="M 0 1 H 20 Q 26 1 26 7 V 35 Q 26 41 20 41 H 0"
+              stroke={forkColor}
+              strokeWidth={isLive ? 2 : 1.6}
+              fill="none"
+            />
+            <rect x="10" y="11" width="32" height="20" rx="10" fill="var(--bg-surface)" />
+            <rect
+              x="10"
+              y="11"
+              width="32"
+              height="20"
+              rx="10"
+              fill={isLive ? '#0284c7' : isFinished ? 'rgba(16, 185, 129, 0.18)' : 'var(--bg-elevated)'}
+              stroke={isLive ? '#38bdf8' : isFinished ? '#10b981' : 'var(--border)'}
+              strokeWidth="1.2"
+            />
+            <text
+              x="26"
+              y="24.5"
+              textAnchor="middle"
+              fontSize="10"
+              fontWeight="800"
+              fill={isLive ? '#ffffff' : isFinished ? '#10b981' : 'var(--text-primary)'}
+            >
+              G{matchNum}
+            </text>
+          </svg>
         </div>
       </div>
 
@@ -207,6 +313,7 @@ export default function BracketPage() {
   const [showBracketEditor, setShowBracketEditor] = useState(false);
   const [selectedVenue, setSelectedVenue] = useState<string>(() => venues[0]?.name || 'Main Arena Court 1');
   const [tab, setTab] = useState<'bracket' | 'standings' | 'schedule'>('bracket');
+  const [teamFilter, setTeamFilter] = useState<string>('all');
   const [venueError, setVenueError] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<'sport' | 'format' | 'venue' | null>(null);
 
@@ -237,6 +344,16 @@ export default function BracketPage() {
   const currentSport = selectedSportId || event?.sport || 's1';
   const sportName = getSportName(currentSport);
   const sportNameLower = sportName.toLowerCase();
+
+  useEffect(() => {
+    if (event?.format && event.format !== selectedFormat) {
+      setSelectedFormat(event.format);
+    }
+  }, [event?.id, event?.format]);
+
+  useEffect(() => {
+    setTeamFilter('all');
+  }, [currentSport]);
 
   const eventMatches: BracketMatch[] = useMemo(() => {
     const filtered = matches.filter(m =>
@@ -279,6 +396,23 @@ export default function BracketPage() {
   const isAdmin = currentUser?.role === 'director' || currentUser?.role === 'coordinator';
   const canGenerate = isAdmin;
 
+  const teamOptions = useMemo(() => {
+    const names = new Set<string>();
+    activeTeams.forEach(t => {
+      if (t.name && !isPlaceholder(t.name)) names.add(t.name);
+    });
+    eventMatches.forEach(m => {
+      if (m.teamA && !isPlaceholder(m.teamA) && m.teamA !== 'BYE') names.add(m.teamA);
+      if (m.teamB && !isPlaceholder(m.teamB) && m.teamB !== 'BYE') names.add(m.teamB);
+    });
+    return Array.from(names);
+  }, [activeTeams, eventMatches]);
+
+  const filteredEventMatches = useMemo(() => {
+    if (teamFilter === 'all') return eventMatches;
+    return eventMatches.filter(m => m.teamA === teamFilter || m.teamB === teamFilter);
+  }, [eventMatches, teamFilter]);
+
   const roundGroups = useMemo(() => {
     const getStageOrder = (m: BracketMatch): number => {
       const r = (m.round || '').toLowerCase();
@@ -288,12 +422,12 @@ export default function BracketPage() {
       if (r.includes('final') || r.includes('championship') || r.includes('gold')) return 4;
       return m.roundNumber ?? 1;
     };
-    return eventMatches.reduce<Record<number, BracketMatch[]>>((acc, m) => {
+    return filteredEventMatches.reduce<Record<number, BracketMatch[]>>((acc, m) => {
       const rn = getStageOrder(m);
       (acc[rn] ??= []).push(m);
       return acc;
     }, {});
-  }, [eventMatches]);
+  }, [filteredEventMatches]);
 
   const totalRounds = Math.max(0, ...Object.keys(roundGroups).map(Number));
 
@@ -483,7 +617,7 @@ export default function BracketPage() {
               </div>
             </div>
             <div className="sync-control-chevron">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6"/></svg>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
             </div>
 
             {activeDropdown === 'sport' && (
@@ -558,7 +692,7 @@ export default function BracketPage() {
                 </div>
               </div>
               <div className="sync-control-chevron">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
               </div>
 
               {activeDropdown === 'format' && (
@@ -614,7 +748,7 @@ export default function BracketPage() {
                 </div>
               </div>
               <div className="sync-control-chevron">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6" /></svg>
               </div>
 
               {activeDropdown === 'venue' && (
@@ -642,6 +776,60 @@ export default function BracketPage() {
               )}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Persistent Game / Sport Filtering Navigation (Always visible across all formats & views) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+        <div style={{
+          fontSize: '11px',
+          fontWeight: 800,
+          color: 'var(--text-muted)',
+          textTransform: 'uppercase',
+          letterSpacing: '0.06em',
+        }}>
+          Select Game to View Bracket:
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            gap: '6px',
+            overflowX: 'auto',
+            paddingBottom: '4px',
+            scrollbarWidth: 'none',
+          }}
+        >
+          {SPORTS_CATALOG.map(s => {
+            const isSelected = currentSport === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`btn btn-sm ${isSelected ? 'btn-primary' : 'btn-ghost'}`}
+                onClick={() => {
+                  setSelectedSportId(s.id);
+                  const matchingEv = events.find(ev => ev.sport === s.id && !ev.archived);
+                  if (matchingEv) {
+                    setSelectedEventId(matchingEv.id);
+                    if (matchingEv.format) setSelectedFormat(matchingEv.format);
+                    if (matchingEv.venue) setSelectedVenue(matchingEv.venue);
+                  } else {
+                    setSelectedEventId('');
+                  }
+                }}
+                style={{
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                {s.icon?.(isSelected ? '#ffffff' : 'var(--text-muted)', 14)}
+                <span>{s.name}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -673,6 +861,32 @@ export default function BracketPage() {
         </div>
       )}
 
+      {/* Team Filter Bar */}
+      {teamOptions.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+          <span style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            Filter by Team:
+          </span>
+          <button
+            type="button"
+            className={`btn btn-xs ${teamFilter === 'all' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setTeamFilter('all')}
+          >
+            All Teams ({teamOptions.length})
+          </button>
+          {teamOptions.map(tName => (
+            <button
+              key={tName}
+              type="button"
+              className={`btn btn-xs ${teamFilter === tName ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setTeamFilter(prev => (prev === tName ? 'all' : tName))}
+            >
+              {tName}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Empty state */}
       {!hasMatches && tab !== 'standings' && (
         <div className="glass-card" style={{ padding: '32px 24px', textAlign: 'center', marginBottom: 24, border: '1.5px dashed var(--border)', borderRadius: 14 }}>
@@ -698,8 +912,8 @@ export default function BracketPage() {
         </div>
       )}
 
-      {/* Bracket tab */}
-      {tab === 'bracket' && (
+      {/* Bracket tab (only show brackets when matches/teams exist) */}
+      {tab === 'bracket' && hasMatches && (
         <>
           {/* Combined Format Stage Progression & Manual Bracket Swap/Bye Tools (Progressive Disclosure) */}
           {isAdmin && hasMatches && (
@@ -788,58 +1002,59 @@ export default function BracketPage() {
           ) && !hasEliminationStage ? (
             <FlexibleBracketView sportId={currentSport} isPublicView={false} />
           ) : bracketStyle === 'symmetrical' && (!isRoundRobinEvent || hasEliminationStage) ? (
-          <TournamentTreeBracket
-            initialSportId={currentSport}
-            showSportSelector={true}
-            onSportChange={sp => {
-              setSelectedSportId(sp);
-              const matchingEv = events.find(ev => ev.sport === sp && !ev.archived);
-              if (matchingEv) setSelectedEventId(matchingEv.id);
-            }}
-          />
-        ) : hasMatches ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {isRoundRobinEvent && (
-              <div className="glass-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', borderLeft: '4px solid #38bdf8' }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <RefreshIcon size={14} color="#38bdf8" />
-                  <span>{sportName} Round Robin Tournament — Every team plays every other team</span>
-                </div>
-                <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <MapPinIcon size={12} color="var(--text-muted)" /> Venue: <strong>{event?.venue || selectedVenue}</strong>
-                  </span>
-                  <span>·</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <CalendarIcon size={12} color="var(--text-muted)" /> {event?.startDate || '2026-11-10'} – {event?.endDate || '2026-11-18'}
-                  </span>
-                </span>
-              </div>
-            )}
-            <div style={{ display: 'flex', gap: '18px', overflowX: 'auto', paddingBottom: '12px' }}>
-              {Object.entries(roundGroups)
-                .sort((a, b) => Number(a[0]) - Number(b[0]))
-                .map(([roundNum, roundMatches]) => (
-                  <div key={roundNum} style={{ flex: '0 0 280px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', padding: '4px 0' }}>
-                      {roundMatches[0]?.round || getRoundName(Number(roundNum), totalRounds)}
-                    </div>
-                    {roundMatches.map(m => (
-                      <BracketMatchCard
-                        key={m.id}
-                        match={m}
-                        matchNum={matchSeqMap[m.id] || m.matchNumber || 1}
-                        isNextUp={m.id === nextUpMatchId}
-                        onAssignVenue={handleVenueAssign}
-                        venues={venues}
-                        onOpenScoringDesk={currentUser?.role === 'scorer' ? () => setActiveView('scorekeeper') : undefined}
-                      />
-                    ))}
+            <TournamentTreeBracket
+              initialSportId={currentSport}
+              showSportSelector={false}
+              highlightedTeam={teamFilter !== 'all' ? teamFilter : undefined}
+              onSportChange={sp => {
+                setSelectedSportId(sp);
+                const matchingEv = events.find(ev => ev.sport === sp && !ev.archived);
+                if (matchingEv) setSelectedEventId(matchingEv.id);
+              }}
+            />
+          ) : hasMatches ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {isRoundRobinEvent && (
+                <div className="glass-card" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', borderLeft: '4px solid #38bdf8' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <RefreshIcon size={14} color="#38bdf8" />
+                    <span>{sportName} Round Robin Tournament — Every team plays every other team</span>
                   </div>
-                ))}
+                  <span style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <MapPinIcon size={12} color="var(--text-muted)" /> Venue: <strong>{event?.venue || selectedVenue}</strong>
+                    </span>
+                    <span>·</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <CalendarIcon size={12} color="var(--text-muted)" /> {event?.startDate || '2026-11-10'} – {event?.endDate || '2026-11-18'}
+                    </span>
+                  </span>
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: '18px', overflowX: 'auto', paddingBottom: '12px' }}>
+                {Object.entries(roundGroups)
+                  .sort((a, b) => Number(a[0]) - Number(b[0]))
+                  .map(([roundNum, roundMatches]) => (
+                    <div key={roundNum} style={{ flex: '0 0 280px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', padding: '4px 0' }}>
+                        {roundMatches[0]?.round || getRoundName(Number(roundNum), totalRounds)}
+                      </div>
+                      {roundMatches.map(m => (
+                        <BracketMatchCard
+                          key={m.id}
+                          match={m}
+                          matchNum={matchSeqMap[m.id] || m.matchNumber || 1}
+                          isNextUp={m.id === nextUpMatchId}
+                          onAssignVenue={handleVenueAssign}
+                          venues={venues}
+                          onOpenScoringDesk={currentUser?.role === 'scorer' ? () => setActiveView('scorekeeper') : undefined}
+                        />
+                      ))}
+                    </div>
+                  ))}
+              </div>
             </div>
-          </div>
-        ) : null}
+          ) : null}
         </>
       )}
 
@@ -850,7 +1065,7 @@ export default function BracketPage() {
             <div className="table-header" style={{ gridTemplateColumns: '110px 1fr 1.8fr 90px 150px 150px 100px' }}>
               <span>Match #</span><span>Round &amp; Format</span><span>Matchup</span><span>Score</span><span>Date &amp; Time</span><span>Event Place</span><span>Status</span>
             </div>
-            {eventMatches.map((m, idx) => {
+            {filteredEventMatches.map((m, idx) => {
               const notReady = isPlaceholder(m.teamA) || isPlaceholder(m.teamB);
               const mNum = matchSeqMap[m.id] || m.matchNumber || (idx + 1);
               const isNext = m.id === nextUpMatchId;

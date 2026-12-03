@@ -1739,35 +1739,43 @@ export default function ScorekeeperDashboard() {
     setQueue([]);
   }, [isOnline]);
 
-  // Enforce Director's One-Sport-Per-Scorer restriction
+  const matchesSport = useCallback((matchSport: string | undefined, targetSportId: string) => {
+    if (!matchSport) return false;
+    if (matchSport === targetSportId) return true;
+    return getSportName(matchSport).toLowerCase() === getSportName(targetSportId).toLowerCase();
+  }, []);
+
+  // Enforce Director's One-Sport-Per-Scorer restriction only when explicitly assigned to a specific sport
   const assignedScorerSport = useMemo(() => {
     if (!currentUser || currentUser.role !== 'scorer') return null;
     if (currentUser.assignedCompetitionId) return currentUser.assignedCompetitionId;
     if (currentUser.assignedSport) return currentUser.assignedSport;
-    const assignedMatch = matches.find(
-      m => m.scorerId === currentUser.id || (m.scorekeeper && m.scorekeeper.toLowerCase() === currentUser.name.toLowerCase())
-    );
-    return assignedMatch?.sport || null;
-  }, [currentUser, matches]);
+    return null;
+  }, [currentUser]);
 
   const visibleMatches = useMemo(() => {
-    if (settings.security.oneSportPerScorer && currentUser?.role === 'scorer' && assignedScorerSport) {
-      return matches.filter(
-        m =>
-          m.sport === assignedScorerSport ||
-          getSportName(m.sport).toLowerCase() === getSportName(assignedScorerSport).toLowerCase()
-      );
-    }
-    return matches;
-  }, [matches, settings.security.oneSportPerScorer, currentUser, assignedScorerSport]);
+    const base =
+      settings.security.oneSportPerScorer && currentUser?.role === 'scorer' && assignedScorerSport
+        ? matches.filter(m => matchesSport(m.sport, assignedScorerSport))
+        : matches;
+
+    return base.filter(m => {
+      if (m.isBye) return false;
+      if (m.status === 'live' || m.status === 'finished') return true;
+      // Hide matches not yet scheduled (missing scheduledTime) or waiting on prior rounds (TBD/placeholder teams)
+      if (isPlaceholder(m.teamA) || isPlaceholder(m.teamB)) return false;
+      if (!m.scheduledTime) return false;
+      return true;
+    });
+  }, [matches, settings.security.oneSportPerScorer, currentUser, assignedScorerSport, matchesSport]);
 
   const filteredMatches = visibleMatches.filter(m => {
-    if (selectedSportFilter !== 'all' && m.sport !== selectedSportFilter) return false;
+    if (selectedSportFilter !== 'all' && !matchesSport(m.sport, selectedSportFilter)) return false;
     if (selectedStageFilter === 'elimination') {
       return m.stage === 'elimination' || m.format === 'single_elimination' || m.format === 'double_elimination' || !m.format;
     }
     if (selectedStageFilter === 'group') {
-      return m.stage === 'group' || m.format === 'round_robin' || m.format === 'point_system';
+      return m.stage === 'group' || m.format === 'round_robin' || m.format === 'point_system' || m.format === 'group_stage' || m.format === 'swiss';
     }
     return true;
   });
@@ -1912,7 +1920,7 @@ export default function ScorekeeperDashboard() {
           All Sports ({visibleMatches.length})
         </button>
         {SPORTS_CATALOG.map(s => {
-          const count = visibleMatches.filter(m => m.sport === s.id).length;
+          const count = visibleMatches.filter(m => matchesSport(m.sport, s.id)).length;
           if (count === 0 && !canAssign) return null;
           const isSelected = selectedSportFilter === s.id;
           return (

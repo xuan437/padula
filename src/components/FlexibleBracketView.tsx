@@ -190,34 +190,74 @@ export default function FlexibleBracketView({
           )}
         </div>
       ) : format === 'swiss' || format === 'group_stage' || format === 'round_robin' || format === 'point_system' ? (
-        <div className="glass-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <TrophyIcon size={18} color="var(--accent)" />
-            {sportName} — {format === 'swiss' ? 'Swiss System Pairings' : format === 'group_stage' ? 'Group Stage & Knockout' : 'Round Robin Schedule'}
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+        <div
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border)',
+            borderRadius: 16,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+            boxShadow: 'var(--shadow-sm)',
+          }}
+        >
+          <div style={{ paddingBottom: 14, borderBottom: '1px solid var(--border-light)' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <span
+                style={{
+                  fontSize: 10,
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  background: 'var(--accent-light)',
+                  color: 'var(--accent)',
+                  border: '1px solid var(--accent-border)',
+                }}
+              >
+                {format === 'swiss' ? 'Swiss System' : format === 'group_stage' ? 'Group Stage' : format === 'point_system' ? 'Point System' : 'Round Robin'}
+              </span>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)' }}>
+                {sportName}
+              </span>
+            </div>
+            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <TrophyIcon size={18} color="var(--accent)" />
+              {sportName} — {format === 'swiss' ? 'Swiss System Pairings' : format === 'group_stage' ? 'Group Stage & Knockout' : format === 'point_system' ? 'Point System Standings' : 'Round Robin Schedule'}
+            </h2>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
             {sportMatches.map((m, idx) => {
               const hasVoted = bracketVotes.some(v => v.matchId === m.id && v.voterKey === voterKey);
+              const colorA = getTeamColor(m.teamA);
+              const colorB = getTeamColor(m.teamB);
               return (
-                <div key={m.id} style={{ padding: 14, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 800, color: 'var(--text-muted)' }}>
-                    <span>{m.groupName ? `${m.groupName} · ` : ''}{m.round || `Match #${idx + 1}`}</span>
+                <div key={m.id} style={{ padding: 14, borderRadius: 12, background: 'var(--bg-elevated)', border: m.status === 'live' ? '1.5px solid #38bdf8' : '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, fontWeight: 800, color: 'var(--text-muted)' }}>
+                    <span>G{m.matchNumber || idx + 1} · {m.groupName ? `${m.groupName} · ` : ''}{m.round || `Round ${m.roundNumber || 1}`}</span>
                     <span className={`status-badge ${m.status}`}>{m.status.toUpperCase()}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
-                      {enableCustomMedia && (
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: getTeamColor(m.teamA) }} />
-                      )}
-                      {isPlaceholder(m.teamA) ? 'TBD' : m.teamA}
-                    </span>
-                    <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{m.scoreA} – {m.scoreB}</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13 }}>
-                      {isPlaceholder(m.teamB) ? 'TBD' : m.teamB}
-                      {enableCustomMedia && (
-                        <span style={{ width: 10, height: 10, borderRadius: '50%', background: getTeamColor(m.teamB) }} />
-                      )}
-                    </span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', borderRadius: 8, background: m.winner === m.teamA ? 'var(--accent-light)' : 'var(--bg-surface)', border: m.winner === m.teamA ? '1px solid var(--accent)' : '1px solid var(--border)', borderLeft: `3.5px solid ${colorA}` }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: m.winner === m.teamA ? 800 : 700, fontSize: 13, color: m.winner === m.teamA ? 'var(--accent)' : 'var(--text-primary)' }}>
+                        {enableCustomMedia && (
+                          <span style={{ width: 9, height: 9, borderRadius: '50%', background: colorA, flexShrink: 0 }} />
+                        )}
+                        {isPlaceholder(m.teamA) ? 'TBD' : m.teamA}
+                      </span>
+                      <span style={{ fontWeight: 900, fontSize: 14, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{m.scoreA}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', borderRadius: 8, background: m.winner === m.teamB ? 'var(--accent-light)' : 'var(--bg-surface)', border: m.winner === m.teamB ? '1px solid var(--accent)' : '1px solid var(--border)', borderLeft: `3.5px solid ${colorB}` }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: m.winner === m.teamB ? 800 : 700, fontSize: 13, color: m.winner === m.teamB ? 'var(--accent)' : 'var(--text-primary)' }}>
+                        {enableCustomMedia && (
+                          <span style={{ width: 9, height: 9, borderRadius: '50%', background: colorB, flexShrink: 0 }} />
+                        )}
+                        {isPlaceholder(m.teamB) ? 'TBD' : m.teamB}
+                      </span>
+                      <span style={{ fontWeight: 900, fontSize: 14, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{m.scoreB}</span>
+                    </div>
                   </div>
 
                   {enableVoting && m.status !== 'finished' && !isPlaceholder(m.teamA) && !isPlaceholder(m.teamB) && (

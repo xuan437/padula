@@ -714,6 +714,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const lastScoreEntryTimeRef = useRef<Record<string, number>>({});
   const eventsRef = useRef<TournamentEvent[]>(events);
   const teamsRef = useRef<Team[]>(teams);
+  const generateBracketRef = useRef<((eventIdOrSport: string, teamIds?: string[], forceRegenerate?: boolean, formatOverride?: TournamentFormat) => void) | null>(null);
   eventsRef.current = events;
   teamsRef.current = teams;
 
@@ -1953,7 +1954,29 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     }
     supabase.from('teams').delete().eq('id', teamId).then();
     addAuditLog('team_register', `Removed team: ${target?.name || teamId}`, teamId, 'Team');
-  }, [currentUser, teams, addAuditLog]);
+
+    // Automatically regenerate bracket when a team is removed before tournament starts
+    if (target) {
+      const sportMatches = matches.filter(m => m.sport === target.sport);
+      const isUnstarted =
+        sportMatches.length > 0 &&
+        sportMatches.every(m => (m.status === 'scheduled' || m.isBye) && m.scoreA === 0 && m.scoreB === 0);
+      const remainingIds = teamsRef.current
+        .filter(t => t.isActive !== false && t.sport === target.sport)
+        .map(t => t.id);
+      if (isUnstarted && remainingIds.length >= 2) {
+        const existingEvent = (eventsRef.current.length > 0 ? eventsRef.current : events).find(
+          e => e.sport === target.sport && !e.archived
+        );
+        generateBracketRef.current?.(
+          existingEvent?.id || target.sport,
+          remainingIds,
+          true,
+          existingEvent?.format || sportMatches[0]?.format || 'single_elimination'
+        );
+      }
+    }
+  }, [currentUser, teams, matches, events, addAuditLog]);
 
   // ── Staff & Access Control Management ─────────────────────────────────────
   const verifyAndSignInStaff = useCallback(async (email: string, password?: string): Promise<{ success: boolean; error?: string; user?: User; pendingInvitation?: StaffInvitation }> => {
@@ -3669,18 +3692,18 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         }
       }
 
-      // Build Losers Bracket (respecting Director Lower Bracket Options)
+      // Build Losers Bracket (classic minor + major drop-in rounds, respecting Director Lower Bracket Options)
       const losersRounds: Match[][] = [];
       const lowerEnabled = effectiveConfig.lowerBracketEnabled !== false;
       const lowerSeries = effectiveConfig.lowerBracketBestOf
         ? seriesOptionToNumber(effectiveConfig.lowerBracketBestOf)
         : null;
-      const lbR1Count = Math.max(1, winnersRounds[0].length / 2);
-      if (lowerEnabled) {
-        for (let lb = 1; lb <= Math.max(1, totalRounds - 1); lb++) {
-          const count = Math.max(1, lbR1Count / Math.pow(2, lb - 1));
+      const lbTotalRounds = totalRounds >= 2 ? 2 * totalRounds - 2 : 0;
+      if (lowerEnabled && lbTotalRounds > 0) {
+        let currentCount = Math.max(1, winnersRounds[0].length / 2);
+        for (let lb = 1; lb <= lbTotalRounds; lb++) {
           const lbMatches: Match[] = [];
-          for (let slot = 1; slot <= count; slot++) {
+          for (let slot = 1; slot <= currentCount; slot++) {
             lbMatches.push({
               id: uid('m'),
               eventId: event.id,
@@ -3689,7 +3712,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
               format: 'double_elimination',
               stage: 'elimination',
               bracketSide: 'losers',
-              bestOf: lowerSeries ?? getSeriesForRound(lb, Math.max(2, totalRounds), 'elimination'),
+              bestOf: lowerSeries ?? getSeriesForRound(lb, Math.max(2, lbTotalRounds), 'elimination'),
               roundNumber: totalRounds + lb,
               slot,
               matchNumber: overallMatchNum++,
@@ -3705,13 +3728,18 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             });
           }
           losersRounds.push(lbMatches);
+          // Halve after even LB rounds (major rounds where WB drop-ins merge)
+          if (lb % 2 === 0 && currentCount > 1) {
+            currentCount = Math.max(1, currentCount / 2);
+          }
         }
       }
 
-      // Wire WB Round 1 losers into LB Round 1 (respecting drop-in pairing rule)
+      // Wire WB losers & LB internal progression
       if (losersRounds.length > 0) {
         const wbCount = winnersRounds[0].length;
         const lbRule = effectiveConfig.lowerBracketSeeding || 'cross_bracket';
+        // WB Round 1 losers -> LB Round 1
         for (let slot = 0; slot < wbCount; slot++) {
           const mappedSlot =
             lbRule === 'reverse'
@@ -3725,18 +3753,38 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
             winnersRounds[0][slot].loserNextSlot = mappedSlot % 2 === 0 ? 'A' : 'B';
           }
         }
+        // WB Round 2+ losers -> LB Major rounds (LB Round 2, 4, 6...)
+        for (let wbIdx = 1; wbIdx < winnersRounds.length; wbIdx++) {
+          const lbMajorIdx = wbIdx * 2 - 1;
+          const lbTargetRound = losersRounds[lbMajorIdx];
+          if (!lbTargetRound) continue;
+          const wbR = winnersRounds[wbIdx];
+          for (let s = 0; s < wbR.length; s++) {
+            const targetIdx = wbR.length > 1 && lbRule !== 'standard' ? wbR.length - 1 - s : s;
+            const lbTarget = lbTargetRound[targetIdx];
+            if (lbTarget) {
+              wbR[s].loserNextMatchId = lbTarget.id;
+              wbR[s].loserNextSlot = 'A';
+            }
+          }
+        }
+        // LB internal wiring
         for (let lb = 0; lb < losersRounds.length - 1; lb++) {
-          for (let slot = 0; slot < losersRounds[lb].length; slot++) {
-            const nextLb = losersRounds[lb + 1][Math.floor(slot / 2)];
-            if (nextLb) {
-              losersRounds[lb][slot].nextMatchId = nextLb.id;
-              losersRounds[lb][slot].nextSlot = slot % 2 === 0 ? 'A' : 'B';
+          const cur = losersRounds[lb];
+          const nxt = losersRounds[lb + 1];
+          for (let slot = 0; slot < cur.length; slot++) {
+            if (cur.length === nxt.length) {
+              cur[slot].nextMatchId = nxt[slot].id;
+              cur[slot].nextSlot = 'B';
+            } else {
+              cur[slot].nextMatchId = nxt[Math.floor(slot / 2)].id;
+              cur[slot].nextSlot = slot % 2 === 0 ? 'A' : 'B';
             }
           }
         }
       }
 
-      // Grand Final (Winners Champion vs Losers Champion)
+      // Grand Final (Winners Champion vs Losers Champion) + Optional Bracket Reset
       const grandFinal: Match = {
         id: uid('m'),
         eventId: event.id,
@@ -3761,6 +3809,37 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         venue: event.venue || venues[0]?.name || 'Main Arena Court 1',
         scheduledTime: `${baseDateStr}T17:${baseStartMin}:00`,
       };
+      const resetFinal: Match | null = effectiveConfig.doubleElimBracketReset !== false
+        ? {
+            id: uid('m'),
+            eventId: event.id,
+            sport: event.sport,
+            division: event.division,
+            format: 'double_elimination',
+            stage: 'elimination',
+            bracketSide: 'grand_final',
+            isBracketReset: true,
+            bestOf: seriesOptionToNumber(seriesByRound.finals),
+            roundNumber: totalRounds + losersRounds.length + 2,
+            slot: 1,
+            matchNumber: overallMatchNum++,
+            round: 'Grand Final (Bracket Reset)',
+            status: 'scheduled',
+            teamA: 'TBD',
+            teamB: 'TBD',
+            scoreA: 0,
+            scoreB: 0,
+            isBye: false,
+            nextMatchId: null,
+            nextSlot: null,
+            venue: event.venue || venues[0]?.name || 'Main Arena Court 1',
+            scheduledTime: `${baseDateStr}T19:${baseStartMin}:00`,
+          }
+        : null;
+      if (resetFinal) {
+        grandFinal.nextMatchId = resetFinal.id;
+      }
+
       const wbFinal = winnersRounds[winnersRounds.length - 1][0];
       wbFinal.nextMatchId = grandFinal.id;
       wbFinal.nextSlot = 'A';
@@ -3770,17 +3849,46 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
         lbFinal.nextSlot = 'B';
       }
 
-      // Place teams into WB Round 1 (using getSeedOrder when seeded)
+      // Place teams into WB Round 1 with automatic BYEs when N >= 2 is not a power of 2
       const seedOrder = seedingMode === 'seeded' ? getSeedOrder(P) : Array.from({ length: P }, (_, i) => i + 1);
       const wbR1 = winnersRounds[0];
+      const allDeCreated = [...winnersRounds.flat(), ...losersRounds.flat(), grandFinal, ...(resetFinal ? [resetFinal] : [])];
       for (let slot = 0; slot < wbR1.length; slot++) {
-        const idxA = seedOrder[slot * 2] - 1;
-        const idxB = seedOrder[slot * 2 + 1] - 1;
-        wbR1[slot].teamA = sportTeams[idxA]?.name || 'TBD';
-        wbR1[slot].teamB = sportTeams[idxB]?.name || 'TBD';
+        const teamAObj = sportTeams[seedOrder[slot * 2] - 1] || null;
+        const teamBObj = sportTeams[seedOrder[slot * 2 + 1] - 1] || null;
+        if (N >= 2 && effectiveConfig.allowByes !== false && ((teamAObj && !teamBObj) || (!teamAObj && teamBObj))) {
+          const advancing = (teamAObj || teamBObj)!;
+          wbR1[slot].teamA = teamAObj ? teamAObj.name : 'BYE';
+          wbR1[slot].teamB = teamBObj ? teamBObj.name : 'BYE';
+          wbR1[slot].status = 'finished';
+          wbR1[slot].winner = advancing.name;
+          wbR1[slot].isBye = true;
+          if (wbR1[slot].nextMatchId) {
+            const parent = allDeCreated.find(pm => pm.id === wbR1[slot].nextMatchId);
+            if (parent) {
+              if (wbR1[slot].nextSlot === 'A') parent.teamA = advancing.name;
+              else if (wbR1[slot].nextSlot === 'B') parent.teamB = advancing.name;
+            }
+          }
+          // If LB R1 match receives BYEs from both WB feeders, mark it as BYE too
+          if (wbR1[slot].loserNextMatchId) {
+            const lbParent = allDeCreated.find(pm => pm.id === wbR1[slot].loserNextMatchId);
+            if (lbParent) {
+              if (wbR1[slot].loserNextSlot === 'A') lbParent.teamA = 'BYE';
+              else if (wbR1[slot].loserNextSlot === 'B') lbParent.teamB = 'BYE';
+              if (lbParent.teamA === 'BYE' && lbParent.teamB === 'BYE') {
+                lbParent.isBye = true;
+                lbParent.status = 'finished';
+              }
+            }
+          }
+        } else {
+          wbR1[slot].teamA = teamAObj ? teamAObj.name : 'TBD';
+          wbR1[slot].teamB = teamBObj ? teamBObj.name : 'TBD';
+        }
       }
 
-      matchesByRound.push(...winnersRounds, ...losersRounds, [grandFinal]);
+      matchesByRound.push(...winnersRounds, ...losersRounds, [grandFinal], ...(resetFinal ? [[resetFinal]] : []));
     } else if (activeFormat === 'group_stage') {
       // ── GROUP STAGE -> KNOCKOUT ──
       const sportRule = getSettings().sportsCompetition.sports[event.sport as keyof typeof settings.sportsCompetition.sports];
@@ -4114,6 +4222,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       }))).then();
     }
   }, [events, teams, matches, venues, officials, currentUser, addAuditLog, postAnnouncement]);
+  generateBracketRef.current = generateBracket;
 
   // ── Combined Format: Advance Top N Group Teams to Elimination Stage ──────────
   const advanceGroupToElimination = useCallback((eventIdOrSport: string): { success: boolean; message?: string } => {
@@ -4548,16 +4657,23 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       .map(t => t.id);
     const sportMatches = matches.filter(m => m.sport === newTeam.sport);
     const hasExistingBracket = sportMatches.length > 0;
-    const isRoundRobin = existingEvent?.format === 'round_robin' || sportMatches.some(m => m.format === 'round_robin');
+    const isUnstartedBracket =
+      hasExistingBracket &&
+      sportMatches.every(m => (m.status === 'scheduled' || m.isBye) && m.scoreA === 0 && m.scoreB === 0);
 
     if (!hasExistingBracket) {
       generateBracket(existingEvent?.id || newTeam.sport, sportTeamIds, false, existingEvent?.format || 'single_elimination');
       return id;
     }
 
-    // For Round Robin events where no match has started yet, rebuild pairings when 2+ teams are registered
-    if (isRoundRobin && sportTeamIds.length >= 2 && sportMatches.every(m => m.status === 'scheduled')) {
-      generateBracket(existingEvent?.id || newTeam.sport, sportTeamIds, true, 'round_robin');
+    // Automatically regenerate bracket for the new team count when tournament hasn't started yet
+    if (isUnstartedBracket && sportTeamIds.length >= 2) {
+      generateBracket(
+        existingEvent?.id || newTeam.sport,
+        sportTeamIds,
+        true,
+        existingEvent?.format || sportMatches[0]?.format || 'single_elimination'
+      );
       return id;
     }
 

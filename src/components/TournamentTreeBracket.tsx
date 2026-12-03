@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { SPORTS_CATALOG, getSportName } from '../lib/sports';
 import { getEffectiveCompetitionConfig } from '../services/settingsService';
+import DoubleEliminationTree from './DoubleEliminationTree';
 import { isPlaceholder } from '../lib/bracket';
 import { TrophyIcon, TrashIcon } from './Icons';
 import type { Match } from '../types';
@@ -309,11 +310,13 @@ export default function TournamentTreeBracket({
   initialSportId = 's1',
   showSportSelector = true,
   isPublicView = false,
+  highlightedTeam,
   onSportChange,
 }: {
   initialSportId?: string;
   showSportSelector?: boolean;
   isPublicView?: boolean;
+  highlightedTeam?: string;
   onSportChange?: (sportId: string) => void;
 }) {
   const { matches, teams, deleteBracket, currentUser, activeView, settings } = useApp();
@@ -736,6 +739,20 @@ export default function TournamentTreeBracket({
     }
   }, [selectedSport, treeData.hasR16]);
 
+  const sportTeamsCount = useMemo(
+    () => (teams || []).filter(t => t.sport === selectedSport && t.isActive !== false).length,
+    [teams, selectedSport]
+  );
+
+  const hasAnyMatches = useMemo(
+    () => matches.some(m => m.sport === selectedSport || getSportName(m.sport).toLowerCase() === sportMeta.name.toLowerCase()),
+    [matches, selectedSport, sportMeta.name]
+  );
+
+  if (sportTeamsCount === 0 && !hasAnyMatches) {
+    return null;
+  }
+
   return (
     <div style={{
       display: 'flex',
@@ -880,6 +897,24 @@ export default function TournamentTreeBracket({
           {(() => {
             const totalRounds = (treeData as any).totalRounds ?? (treeData.hasR16 ? 4 : 3);
             const rawMatchesList: Match[] = (treeData as any).rawMatches || [];
+            const losersList: Match[] = (treeData as any).losersMatches || [];
+            const gfList: Match[] = (treeData as any).grandFinalMatches || [];
+
+            if (losersList.length > 0 || rawMatchesList.length > 0) {
+              return (
+                <DoubleEliminationTree
+                  sportName={sportMeta.name}
+                  totalTeams={treeData.totalTeams}
+                  winnersMatches={rawMatchesList.filter(m => m.bracketSide !== 'grand_final')}
+                  losersMatches={losersList}
+                  grandFinalMatches={gfList}
+                  isSingleElimination={losersList.length === 0}
+                  showLowerBracket={!isPublicView || effectiveConfig.showLowerBracketInPublic !== false}
+                  includeBracketReset={effectiveConfig.doubleElimBracketReset !== false}
+                  highlightedTeam={highlightedTeam}
+                />
+              );
+            }
 
             if (totalRounds >= 5 && rawMatchesList.length > 0) {
               const roundNumbers = Array.from(new Set(rawMatchesList.map(m => m.roundNumber || 1))).sort((a, b) => a - b);
