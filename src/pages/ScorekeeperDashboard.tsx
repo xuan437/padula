@@ -104,7 +104,13 @@ function TeamButtons({ title, steps, onAdjust, children }: {
       >
         {title}
       </div>
-      <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${Math.max(1, steps.length)}, minmax(0, 1fr))`,
+          gap: '6px',
+        }}
+      >
         {steps.map(d => (
           <button
             key={d}
@@ -112,12 +118,13 @@ function TeamButtons({ title, steps, onAdjust, children }: {
             className={`btn btn-sm ${d > 0 ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => onAdjust(d)}
             style={{
-              minHeight: '50px',
-              minWidth: d < 0 ? '58px' : '50px',
-              fontSize: d < 0 ? '12px' : '16px',
+              minHeight: '44px',
+              minWidth: 0,
+              fontSize: d < 0 ? '11.5px' : '15px',
               fontWeight: 800,
-              padding: '6px 12px',
+              padding: '6px 4px',
               borderRadius: '10px',
+              justifyContent: 'center',
             }}
           >
             {d === -1 ? 'Undo' : d > 0 ? `+${d}` : d}
@@ -398,6 +405,368 @@ function SportDesk(props: ScoringProps) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// QUICK "GIVE FOUL" POPUP MODAL
+// ─────────────────────────────────────────────────────────────
+function GiveFoulPopup({
+  match,
+  isLocked,
+  canEdit,
+}: {
+  match: Match;
+  isLocked: boolean;
+  canEdit: boolean;
+}) {
+  const { players, teams, recordPlayerFoul } = useApp();
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedSide, setSelectedSide] = useState<'A' | 'B'>('A');
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
+  const [selectedFoulType, setSelectedFoulType] = useState<string>('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const foulRules = useMemo(() => getSportFoulRules(match.sport), [match.sport]);
+
+  useEffect(() => {
+    if (!selectedFoulType && foulRules.types.length > 0) {
+      setSelectedFoulType(foulRules.types[0].id);
+    }
+  }, [foulRules.types, selectedFoulType]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen]);
+
+  const teamAObj = useMemo(
+    () =>
+      teams.find(t => t.name.toLowerCase() === (match.teamA || '').toLowerCase() && (t.sport === match.sport || getSportName(t.sport) === getSportName(match.sport))) ||
+      teams.find(t => t.name.toLowerCase() === (match.teamA || '').toLowerCase()),
+    [teams, match.teamA, match.sport]
+  );
+
+  const teamBObj = useMemo(
+    () =>
+      teams.find(t => t.name.toLowerCase() === (match.teamB || '').toLowerCase() && (t.sport === match.sport || getSportName(t.sport) === getSportName(match.sport))) ||
+      teams.find(t => t.name.toLowerCase() === (match.teamB || '').toLowerCase()),
+    [teams, match.teamB, match.sport]
+  );
+
+  const getTeamRoster = useCallback(
+    (teamObj: typeof teamAObj, fallbackName: string): Player[] => {
+      if (!teamObj && isPlaceholder(fallbackName)) return [];
+      const direct = players.filter(p => {
+        if (teamObj && p.teamId === teamObj.id) return true;
+        if (teamObj && (teamObj.players || []).includes(p.id)) return true;
+        return false;
+      });
+      if (direct.length > 0) return direct;
+      if (teamObj?.department) {
+        return players.filter(
+          p =>
+            p.isActive !== false &&
+            p.department === teamObj.department &&
+            (p.sport === match.sport || getSportName(p.sport) === getSportName(match.sport))
+        );
+      }
+      return [];
+    },
+    [players, match.sport]
+  );
+
+  const rosterA = useMemo(() => getTeamRoster(teamAObj, match.teamA), [getTeamRoster, teamAObj, match.teamA]);
+  const rosterB = useMemo(() => getTeamRoster(teamBObj, match.teamB), [getTeamRoster, teamBObj, match.teamB]);
+
+  const activeRoster = selectedSide === 'A' ? rosterA : rosterB;
+
+  const getPlayerMatchFouls = (p: Player) => {
+    const rec = match.playerMatchFouls?.[p.id];
+    return rec ? rec.total : getPlayerTotalFouls(p);
+  };
+
+  const selectedPlayer = activeRoster.find(p => p.id === selectedPlayerId) || activeRoster[0];
+
+  const handleGiveFoul = (delta: 1 | -1) => {
+    if (!selectedPlayer || !selectedFoulType || isLocked || !canEdit) return;
+    recordPlayerFoul(selectedPlayer.id, selectedFoulType, delta, match.id);
+    const foulLabel = foulRules.types.find(ft => ft.id === selectedFoulType)?.label || selectedFoulType;
+    setFeedback(
+      delta > 0
+        ? `Recorded ${foulLabel} on #${selectedPlayer.jerseyNumber} ${selectedPlayer.name}.`
+        : `Removed 1 ${foulLabel} from #${selectedPlayer.jerseyNumber} ${selectedPlayer.name}.`
+    );
+    setTimeout(() => setFeedback(null), 3000);
+  };
+
+  if (isLocked || !canEdit || isPlaceholder(match.teamA) || isPlaceholder(match.teamB)) {
+    return null;
+  }
+
+  const modal = isOpen ? (
+    <div
+      onClick={() => setIsOpen(false)}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 10000,
+        background: 'rgba(6, 11, 25, 0.72)',
+        backdropFilter: 'blur(6px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
+      }}
+    >
+      <div
+        className="glass-card"
+        onClick={e => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: '540px',
+          maxHeight: '88vh',
+          display: 'flex',
+          flexDirection: 'column',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border)',
+          borderRadius: '16px',
+          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.45)',
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            padding: '14px 18px',
+            borderBottom: '1px solid var(--border)',
+            background: 'var(--bg-elevated)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <AlertTriangleIcon size={17} color="#f59e0b" />
+            <div>
+              <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                Give Player Foul
+              </div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                {getSportName(match.sport)} · {match.teamA} vs {match.teamB}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-xs btn-ghost"
+            onClick={() => setIsOpen(false)}
+            aria-label="Close Give Foul popup"
+          >
+            <XIcon size={16} />
+          </button>
+        </div>
+
+        <div style={{ padding: '16px 18px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {/* Team Switcher */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+            {(['A', 'B'] as const).map(side => {
+              const name = side === 'A' ? match.teamA : match.teamB;
+              const roster = side === 'A' ? rosterA : rosterB;
+              const active = selectedSide === side;
+              return (
+                <button
+                  key={side}
+                  type="button"
+                  className={`btn btn-sm ${active ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => {
+                    setSelectedSide(side);
+                    setSelectedPlayerId('');
+                  }}
+                  style={{ justifyContent: 'space-between', fontWeight: 700 }}
+                >
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+                  <span style={{ fontSize: '10.5px', opacity: 0.85 }}>({roster.length})</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Player Dropdown */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Select Player (#Jersey · Name)
+            </span>
+            {activeRoster.length === 0 ? (
+              <div style={{ padding: '12px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)', background: 'var(--bg-elevated)', borderRadius: '10px', border: '1px dashed var(--border)' }}>
+                No players found for {selectedSide === 'A' ? match.teamA : match.teamB}. Use &quot;Manage List&quot; to add players.
+              </div>
+            ) : (
+              <>
+                <select
+                  className="form-input"
+                  value={selectedPlayer?.id || ''}
+                  onChange={e => setSelectedPlayerId(e.target.value)}
+                  style={{ fontSize: '13px', fontWeight: 600, padding: '9px 10px' }}
+                >
+                  {activeRoster.map(p => {
+                    const total = getPlayerMatchFouls(p);
+                    const isFouledOut = foulRules.foulOutLimit ? total >= foulRules.foulOutLimit : false;
+                    return (
+                      <option key={p.id} value={p.id}>
+                        #{String(p.jerseyNumber || '0').padStart(2, '0')} · {p.name} ({total} Foul{total === 1 ? '' : 's'}{isFouledOut ? ' · OUT' : ''})
+                      </option>
+                    );
+                  })}
+                </select>
+                {selectedPlayer && (() => {
+                  const total = getPlayerMatchFouls(selectedPlayer);
+                  const isFouledOut = foulRules.foulOutLimit ? total >= foulRules.foulOutLimit : false;
+                  return (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', borderRadius: '8px', background: 'var(--bg-elevated)', border: '1px solid var(--border)', fontSize: '12px' }}>
+                      <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                        #{String(selectedPlayer.jerseyNumber || '0').padStart(2, '0')} · {selectedPlayer.name}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          background: isFouledOut ? 'rgba(239,68,68,0.16)' : total > 0 ? 'rgba(245,158,11,0.16)' : 'var(--bg-surface)',
+                          color: isFouledOut ? '#ef4444' : total > 0 ? '#d97706' : 'var(--text-muted)',
+                          border: isFouledOut ? '1px solid rgba(239,68,68,0.4)' : '1px solid var(--border)',
+                        }}
+                      >
+                        {total} Foul{total === 1 ? '' : 's'}{isFouledOut ? ` · ${foulRules.foulOutLabel || 'FOULED OUT'}` : ''}
+                      </span>
+                    </div>
+                  );
+                })()}
+              </>
+            )}
+          </div>
+
+          {/* Foul Type Selector */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Select Foul Type
+            </span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '6px' }}>
+              {foulRules.types.map(ft => {
+                const active = selectedFoulType === ft.id;
+                return (
+                  <button
+                    key={ft.id}
+                    type="button"
+                    onClick={() => setSelectedFoulType(ft.id)}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: active
+                        ? ft.severity === 'severe'
+                          ? 'rgba(239, 68, 68, 0.16)'
+                          : 'var(--accent-light)'
+                        : 'var(--bg-elevated)',
+                      border: active
+                        ? ft.severity === 'severe'
+                          ? '1.5px solid #ef4444'
+                          : '1.5px solid var(--accent)'
+                        : '1px solid var(--border)',
+                      color: active
+                        ? ft.severity === 'severe'
+                          ? '#ef4444'
+                          : 'var(--accent)'
+                        : 'var(--text-primary)',
+                    }}
+                  >
+                    {ft.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {feedback && (
+            <div style={{ fontSize: '12px', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', padding: '8px 10px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <CheckIcon size={14} color="#10b981" />
+              <span>{feedback}</span>
+            </div>
+          )}
+        </div>
+
+        <div
+          style={{
+            padding: '12px 18px',
+            borderTop: '1px solid var(--border)',
+            background: 'var(--bg-elevated)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '8px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            disabled={!selectedPlayer}
+            onClick={() => handleGiveFoul(-1)}
+            style={{ fontWeight: 700 }}
+          >
+            Undo (−1 Foul)
+          </button>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setIsOpen(false)}
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={!selectedPlayer || !selectedFoulType}
+              onClick={() => handleGiveFoul(1)}
+              style={{ fontWeight: 800, background: '#d97706', borderColor: '#d97706' }}
+            >
+              Give Foul (+1)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-sm btn-outline"
+        onClick={() => setIsOpen(true)}
+        style={{
+          color: '#d97706',
+          borderColor: 'rgba(245, 158, 11, 0.45)',
+          background: 'rgba(245, 158, 11, 0.08)',
+          fontWeight: 700,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '5px',
+        }}
+      >
+        <AlertTriangleIcon size={13} color="#d97706" />
+        <span>Give Foul</span>
+      </button>
+      {typeof document !== 'undefined' && modal ? createPortal(modal, document.body) : modal}
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
 // MATCH PLAYER LINEUP (IN PLAY / RESERVED) & ALL FOULS PANEL
 // ─────────────────────────────────────────────────────────────
 function MatchPlayerLineupAndFoulsPanel({
@@ -420,6 +789,7 @@ function MatchPlayerLineupAndFoulsPanel({
 
   const [isOpen, setIsOpen] = useState(false);
   const [addingForSide, setAddingForSide] = useState<'A' | 'B' | null>(null);
+  const [selectedQuickPlayerId, setSelectedQuickPlayerId] = useState('');
   const [quickName, setQuickName] = useState('');
   const [quickJersey, setQuickJersey] = useState('');
   const [quickPosition, setQuickPosition] = useState('');
@@ -498,6 +868,35 @@ function MatchPlayerLineupAndFoulsPanel({
 
   const handleQuickAddPlayer = (side: 'A' | 'B') => {
     const targetTeam = side === 'A' ? teamAObj : teamBObj;
+    if (selectedQuickPlayerId && selectedQuickPlayerId !== '__custom__') {
+      const existing = players.find(p => p.id === selectedQuickPlayerId);
+      if (existing) {
+        if (targetTeam && existing.teamId === targetTeam.id) {
+          togglePlayerRosterStatus(existing.id, quickStatus, match.id);
+        } else {
+          registerPlayer({
+            name: existing.name,
+            studentId: existing.studentId || `2026-${Math.floor(100 + Math.random() * 900)}`,
+            department: targetTeam?.department || existing.department || departments[0]?.id || 'd1',
+            sport: match.sport,
+            teamId: targetTeam?.id,
+            jerseyNumber: quickJersey.trim() || existing.jerseyNumber || String(Math.floor(1 + Math.random() * 98)),
+            position: quickPosition.trim() || existing.position || 'Athlete',
+            medicalCleared: existing.medicalCleared ?? true,
+            rosterStatus: quickStatus,
+            fouls: 0,
+            foulBreakdown: {},
+            isActive: true,
+          });
+        }
+        setSelectedQuickPlayerId('');
+        setQuickName('');
+        setQuickJersey('');
+        setQuickPosition('');
+        setAddingForSide(null);
+        return;
+      }
+    }
     if (!quickName.trim()) return;
     registerPlayer({
       name: quickName.trim(),
@@ -513,6 +912,7 @@ function MatchPlayerLineupAndFoulsPanel({
       foulBreakdown: {},
       isActive: true,
     });
+    setSelectedQuickPlayerId('');
     setQuickName('');
     setQuickJersey('');
     setQuickPosition('');
@@ -846,7 +1246,13 @@ function MatchPlayerLineupAndFoulsPanel({
               <button
                 type="button"
                 className="btn btn-xs btn-outline"
-                onClick={() => setAddingForSide(prev => (prev === side ? null : side))}
+                onClick={() => {
+                  setSelectedQuickPlayerId('');
+                  setQuickName('');
+                  setQuickJersey('');
+                  setQuickPosition('');
+                  setAddingForSide(prev => (prev === side ? null : side));
+                }}
                 style={{
                   height: '26px',
                   fontSize: '11px',
@@ -865,58 +1271,106 @@ function MatchPlayerLineupAndFoulsPanel({
           </div>
         </div>
 
-        {addingForSide === side && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-              Add Player to {teamName} Roster
+        {addingForSide === side && (() => {
+          const targetTeam = side === 'A' ? teamAObj : teamBObj;
+          const rosterIds = new Set(roster.map(r => r.id));
+          const deptId = targetTeam?.department;
+          const deptMatching = players.filter(
+            p => !rosterIds.has(p.id) && p.isActive !== false && (!deptId || p.department === deptId)
+          );
+          const candidatePlayers = (deptMatching.length > 0 ? deptMatching : players.filter(p => !rosterIds.has(p.id) && p.isActive !== false))
+            .slice()
+            .sort((a, b) => {
+              const aSportMatch = a.sport === match.sport || getSportName(a.sport) === getSportName(match.sport) ? 0 : 1;
+              const bSportMatch = b.sport === match.sport || getSportName(b.sport) === getSportName(match.sport) ? 0 : 1;
+              if (aSportMatch !== bSportMatch) return aSportMatch - bSportMatch;
+              return a.name.localeCompare(b.name);
+            });
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', borderRadius: '10px', background: 'var(--bg-surface)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                Add Player to {teamName} Roster
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '75px 1fr', gap: '8px' }}>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Jersey #"
+                  value={quickJersey}
+                  onChange={e => setQuickJersey(e.target.value)}
+                  style={{ fontSize: '12px', padding: '6px 8px' }}
+                />
+                <select
+                  className="form-input"
+                  value={selectedQuickPlayerId}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setSelectedQuickPlayerId(val);
+                    if (val === '__custom__' || !val) {
+                      setQuickName('');
+                      setQuickJersey('');
+                      setQuickPosition('');
+                    } else {
+                      const picked = players.find(p => p.id === val);
+                      if (picked) {
+                        setQuickName(picked.name);
+                        setQuickJersey(picked.jerseyNumber || '');
+                        setQuickPosition(picked.position || '');
+                      }
+                    }
+                  }}
+                  style={{ fontSize: '12px', padding: '6px 8px' }}
+                >
+                  <option value="">Select Player (#Jersey · Name)</option>
+                  {candidatePlayers.map(p => (
+                    <option key={p.id} value={p.id}>
+                      #{String(p.jerseyNumber || '0').padStart(2, '0')} · {p.name}
+                    </option>
+                  ))}
+                  <option value="__custom__">+ Type new player manually...</option>
+                </select>
+              </div>
+              {selectedQuickPlayerId === '__custom__' && (
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Player Full Name"
+                  value={quickName}
+                  onChange={e => setQuickName(e.target.value)}
+                  style={{ fontSize: '12px', padding: '6px 10px' }}
+                />
+              )}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px' }}>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Position"
+                  value={quickPosition}
+                  onChange={e => setQuickPosition(e.target.value)}
+                  style={{ fontSize: '12px', padding: '6px 10px' }}
+                />
+                <select
+                  className="form-input"
+                  value={quickStatus}
+                  onChange={e => setQuickStatus(e.target.value as PlayerRosterStatus)}
+                  style={{ fontSize: '12px', padding: '6px 8px' }}
+                >
+                  <option value="in_play">In Play (Active)</option>
+                  <option value="reserved">Reserved (Bench)</option>
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-xs btn-primary"
+                  onClick={() => handleQuickAddPlayer(side)}
+                  style={{ padding: '0 14px', fontWeight: 700 }}
+                >
+                  Add
+                </button>
+              </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '75px 1fr', gap: '8px' }}>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Jersey #"
-                value={quickJersey}
-                onChange={e => setQuickJersey(e.target.value)}
-                style={{ fontSize: '12px', padding: '6px 8px' }}
-              />
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Player Full Name"
-                value={quickName}
-                onChange={e => setQuickName(e.target.value)}
-                style={{ fontSize: '12px', padding: '6px 10px' }}
-              />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px' }}>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Position"
-                value={quickPosition}
-                onChange={e => setQuickPosition(e.target.value)}
-                style={{ fontSize: '12px', padding: '6px 10px' }}
-              />
-              <select
-                className="form-input"
-                value={quickStatus}
-                onChange={e => setQuickStatus(e.target.value as PlayerRosterStatus)}
-                style={{ fontSize: '12px', padding: '6px 8px' }}
-              >
-                <option value="in_play">In Play (Active)</option>
-                <option value="reserved">Reserved (Bench)</option>
-              </select>
-              <button
-                type="button"
-                className="btn btn-xs btn-primary"
-                onClick={() => handleQuickAddPlayer(side)}
-                style={{ padding: '0 14px', fontWeight: 700 }}
-              >
-                Add
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* IN PLAY SECTION */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1140,7 +1594,7 @@ function MatchPlayerLineupAndFoulsPanel({
   ) : null;
 
   return (
-    <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '10px', width: '100%', marginTop: 'auto' }}>
+    <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '10px', width: '100%' }}>
       <button
         type="button"
         className="btn btn-xs btn-outline"
@@ -1373,6 +1827,29 @@ function MatchCard({ match, queue, enqueue, onAssignScorer, canAssign }: {
                         ? (match.stage === 'elimination' ? 'Elimination Stage' : 'Group Stage')
                         : 'Single Elimination'}
               </span>
+              {(() => {
+                const isLower = match.bracketSide === 'losers' || /\blosers?\b/i.test(match.round || '');
+                const isGF = match.bracketSide === 'grand_final' || Boolean(match.isBracketReset) || /grand\s*final|bracket\s*reset/i.test(match.round || '');
+                const isUpper = !isLower && !isGF && (match.bracketSide === 'winners' || /\bwinners?\b/i.test(match.round || ''));
+                if (!isLower && !isGF && !isUpper) return null;
+                const label = isGF ? 'Grand Final' : isLower ? 'Lower Bracket' : 'Upper Bracket';
+                const bg = isGF ? 'rgba(245, 158, 11, 0.16)' : isLower ? 'rgba(148, 163, 184, 0.16)' : 'var(--accent-light)';
+                const color = isGF ? '#f59e0b' : isLower ? 'var(--text-secondary)' : 'var(--accent)';
+                const border = isGF ? '1px solid rgba(245, 158, 11, 0.35)' : isLower ? '1px solid var(--border)' : '1px solid var(--accent-border)';
+                return (
+                  <span style={{
+                    fontSize: '9.5px',
+                    fontWeight: 800,
+                    padding: '1px 7px',
+                    borderRadius: '10px',
+                    background: bg,
+                    color,
+                    border,
+                  }}>
+                    {label}
+                  </span>
+                );
+              })()}
               {match.bestOf && match.bestOf > 1 && (
                 <span style={{
                   fontSize: '10px', fontWeight: 800, padding: '1.5px 6px', borderRadius: '999px',
@@ -1650,6 +2127,11 @@ function MatchCard({ match, queue, enqueue, onAssignScorer, canAssign }: {
 
       {/* Actions */}
       <div className="match-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end', paddingTop: '10px', borderTop: '1px solid var(--border)' }}>
+        <GiveFoulPopup
+          match={match}
+          isLocked={isLocked}
+          canEdit={canEdit || canManageMatch}
+        />
         {match.status === 'scheduled' && (
           <button
             className="btn btn-sm btn-primary"
@@ -1754,17 +2236,23 @@ export default function ScorekeeperDashboard() {
   }, [currentUser]);
 
   const visibleMatches = useMemo(() => {
+    const isAssignedToCurrentUser = (m: Match) => {
+      if (!currentUser) return false;
+      if (m.scorerId && m.scorerId === currentUser.id) return true;
+      if (m.scorekeeper && m.scorekeeper.trim().toLowerCase() === currentUser.name.trim().toLowerCase()) return true;
+      return false;
+    };
+
     const base =
       settings.security.oneSportPerScorer && currentUser?.role === 'scorer' && assignedScorerSport
-        ? matches.filter(m => matchesSport(m.sport, assignedScorerSport))
+        ? matches.filter(m => matchesSport(m.sport, assignedScorerSport) || isAssignedToCurrentUser(m))
         : matches;
 
     return base.filter(m => {
       if (m.isBye) return false;
       if (m.status === 'live' || m.status === 'finished') return true;
-      // Hide matches not yet scheduled (missing scheduledTime) or waiting on prior rounds (TBD/placeholder teams)
+      // Hide unready bracket matches still waiting on prior rounds (TBD/placeholder teams)
       if (isPlaceholder(m.teamA) || isPlaceholder(m.teamB)) return false;
-      if (!m.scheduledTime) return false;
       return true;
     });
   }, [matches, settings.security.oneSportPerScorer, currentUser, assignedScorerSport, matchesSport]);
@@ -2058,7 +2546,7 @@ export default function ScorekeeperDashboard() {
                   </div>
 
                   {!isCollapsed && (
-                    <div className="match-grid">
+                    <div className="match-grid" style={{ alignItems: 'start' }}>
                       {group.items.map(m => (
                         <MatchCard
                           key={m.id}
@@ -2153,7 +2641,7 @@ export default function ScorekeeperDashboard() {
                   </div>
 
                   {!isCollapsed && (
-                    <div className="match-grid">
+                    <div className="match-grid" style={{ alignItems: 'start' }}>
                       {group.items.map(m => (
                         <MatchCard
                           key={m.id}

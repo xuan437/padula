@@ -345,13 +345,22 @@ export default function TournamentTreeBracket({
     const allSportMatches = matches.filter(
       m => m.sport === selectedSport || getSportName(m.sport).toLowerCase() === sportMeta.name.toLowerCase()
     );
+    const isLosersMatch = (m: Match) =>
+      m.bracketSide === 'losers' || /\blosers?\b/i.test(m.round || '');
+    const isGrandFinalMatch = (m: Match) =>
+      m.bracketSide === 'grand_final' ||
+      Boolean(m.isBracketReset) ||
+      /grand\s*final|bracket\s*reset/i.test(m.round || '');
+
     const losersMatches = allSportMatches
-      .filter(m => m.bracketSide === 'losers')
+      .filter(isLosersMatch)
       .sort((a, b) => (a.roundNumber || 1) - (b.roundNumber || 1) || (a.matchNumber || 0) - (b.matchNumber || 0));
     const grandFinalMatches = allSportMatches
-      .filter(m => m.bracketSide === 'grand_final')
+      .filter(m => !isLosersMatch(m) && isGrandFinalMatch(m))
       .sort((a, b) => (a.roundNumber || 1) - (b.roundNumber || 1) || (a.matchNumber || 0) - (b.matchNumber || 0));
-    const rawMatches = allSportMatches.filter(m => m.bracketSide !== 'losers');
+    const rawMatches = losersMatches.length > 0
+      ? allSportMatches.filter(m => !isLosersMatch(m) && !isGrandFinalMatch(m))
+      : allSportMatches;
 
     const base = SPORT_TREES_16[selectedSport] || SPORT_TREES_16['s1'];
     const sportTeams = (teams || []).filter(t => t.sport === selectedSport && t.isActive !== false);
